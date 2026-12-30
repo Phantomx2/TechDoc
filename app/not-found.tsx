@@ -7,7 +7,7 @@ export default function NotFound() {
       <p>The page you are looking for does not exist or is not published.</p>
       <p>
         <Link href="/" className="btn primary">
-          Back to posts
+          Back to pages
         </Link>
       </p>
     </section>

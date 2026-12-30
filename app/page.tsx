@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { listPublishedPosts } from "@/lib/db";
+import { listAllPosts, listPublishedPosts } from "@/lib/db";
 import { buildTree } from "@/lib/tree";
+import { requireAuth } from "@/lib/session";
+import HomeActions from "@/components/HomeActions";
 
 export const dynamic = "force-dynamic";
 
@@ -12,16 +14,22 @@ function formatDate(value: string): string {
   });
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  await requireAuth("/");
+  const allPosts = listAllPosts();
   const tree = buildTree(listPublishedPosts());
+
   return (
     <>
-      <section className="hero">
-        <h1>Notes, guides &amp; documentation</h1>
-        <p>
-          Browse the knowledge base from the navigation tree, or start from one of the top-level
-          pages below.
-        </p>
+      <section className="hero home-head">
+        <div>
+          <h1>Notes, guides &amp; documentation</h1>
+          <p>
+            Browse the knowledge base from the navigation tree, or start from one of the top-level
+            pages below.
+          </p>
+        </div>
+        <HomeActions allPosts={allPosts} />
       </section>
 
       {tree.length === 0 ? (

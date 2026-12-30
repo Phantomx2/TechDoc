@@ -9,7 +9,7 @@
   <Privileged>false</Privileged>
   <Support>https://gitlab.com/phantomx/techdoc/-/issues</Support>
   <Project>https://gitlab.com/phantomx/techdoc</Project>
-  <Overview>TechDoc is a small self-hosted blog and documentation site built with Next.js and SQLite. Write and edit posts in Markdown from a password-protected admin panel. Everything is stored in a single SQLite database inside appdata.</Overview>
+  <Overview>TechDoc is a small self-hosted wiki and documentation site built with Next.js and SQLite. Sign in once to browse the page tree, then create, edit and delete pages in Markdown directly from the home page and page views. Everything is stored in a single SQLite database inside appdata.</Overview>
   <Category>Productivity:</Category>
   <WebUI>http://[IP]:[PORT:3000]/</WebUI>
   <TemplateURL>https://gitlab.com/phantomx/techdoc/-/raw/main/unraid/techdoc.xml</TemplateURL>
@@ -23,7 +23,7 @@
   <Requires/>
   <Config Name="WebUI Port" Target="3000" Default="3000" Mode="tcp" Description="Host port for the web interface (the container itself listens on 3000)." Type="Port" Display="always" Required="true" Mask="false">3100</Config>
   <Config Name="Appdata" Target="/data" Default="/mnt/user/appdata/techdoc" Mode="rw" Description="Folder where the SQLite database (blog.db) is stored." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/techdoc</Config>
-  <Config Name="Admin Password" Target="ADMIN_PASSWORD" Default="" Mode="" Description="Password for the /admin panel. Required to enable creating and editing posts." Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="Admin Password" Target="ADMIN_PASSWORD" Default="" Mode="" Description="Password for the site login. Required to sign in and to create or edit pages." Type="Variable" Display="always" Required="true" Mask="true"></Config>
   <Config Name="Auth Secret" Target="AUTH_SECRET" Default="" Mode="" Description="Optional secret used to sign login cookies. If empty, ADMIN_PASSWORD is used. Changing it signs everyone out." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
   <Config Name="Site Title" Target="SITE_TITLE" Default="TechDoc" Mode="" Description="Title shown in the header and browser tab." Type="Variable" Display="advanced" Required="false" Mask="false">TechDoc</Config>
 </Container>

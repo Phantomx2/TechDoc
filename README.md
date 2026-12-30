@@ -1,6 +1,6 @@
 # TechDoc
 
-A small self-hosted wiki / technical documentation site: **Next.js (App Router, standalone) + SQLite**, with a Confluence-style page tree and a password-protected admin panel for writing pages in Markdown.
+A small self-hosted wiki / technical documentation site: **Next.js (App Router, standalone) + SQLite**, with a Confluence-style page tree, a login-gated UI and inline page editing in Markdown.
 
 - Repository: <https://gitlab.com/phantomx/techdoc>
 - Container image: `registry.gitlab.com/phantomx/techdoc:latest` (built by GitLab CI on every push to `main`)
@@ -9,9 +9,13 @@ A small self-hosted wiki / technical documentation site: **Next.js (App Router, 
 
 - Left-hand navigation tree of all published pages, with collapsible branches and the active page highlighted (auto-expands to the current page)
 - Page hierarchy: every page can have a parent page; pages show breadcrumbs, their child pages, and `/` lists the top-level pages
+- Login gate: opening the site while signed out shows a login screen (`/login`); everything except `/api/health` and the login endpoints requires a session
 - Sanitized Markdown rendering on page views (`/posts/<slug>`)
-- Admin panel (`/admin`): sign in, create / edit / delete pages, pick a parent page, publish or keep as draft; **+ Child** adds a sub-page directly under a row
-- Moving a page moves its whole sub-tree; cycles are rejected; deleting a page moves its child pages up one level
+- Inline editing (no separate admin area):
+  - **Home** has a **New page** button on the top right of the home section
+  - Every page view has **New page**, **Edit** and **Delete** buttons on the top right of the post box
+  - The editor modal lets you set title, parent page, slug, excerpt, Markdown body and published/draft state; **New page** inside a post defaults its parent to the current page
+- Moving a page moves its whole sub-tree; cycles are rejected; deleting a page moves its child pages up one level; changing a slug redirects to the new URL
 - SQLite database at `/data/blog.db` (mapped to `/mnt/user/appdata/techdoc` on Unraid), created and seeded on first start. Existing pre-hierarchy databases are migrated automatically (`parent_id` column added)
 - Health endpoint `GET /api/health` (used by the container `HEALTHCHECK`)
 - Small multi-stage image, runs as unprivileged user `nextjs` (uid 1001)
@@ -20,7 +24,7 @@ A small self-hosted wiki / technical documentation site: **Next.js (App Router, 
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `ADMIN_PASSWORD` | *(empty)* | Password for `/admin`. Editing is disabled until it is set. |
+| `ADMIN_PASSWORD` | *(empty)* | Password for the site login. Until it is set, nobody can sign in. |
 | `AUTH_SECRET` | `ADMIN_PASSWORD` | Optional secret used to sign the login cookie. Changing it signs everyone out. |
 | `SITE_TITLE` | `TechDoc` | Title shown in the header and browser tab. |
 | `DATABASE_PATH` | `/data/blog.db` | Path to the SQLite file. |
@@ -125,13 +129,15 @@ Everything lives in `/mnt/user/appdata/techdoc` (`blog.db`, plus SQLite `-wal`/`
 ```
 app/                 Next.js App Router pages and route handlers
   layout.tsx         header/footer + persistent left navigation tree
-  page.tsx           home: top-level pages
-  posts/[slug]/      page view with breadcrumbs, Markdown body, child pages
-  admin/             admin page (server component)
+  login/             login screen
+  page.tsx           home: top-level pages + New page button
+  posts/[slug]/      page view with breadcrumbs, inline actions, Markdown body, child pages
+  admin/             legacy URL, redirects to home
   api/               health, auth (login/logout), posts (save/delete)
-components/          client components (AdminLogin, AdminPanel, SidebarTree)
+components/          client components (LoginForm, SignOutButton, HomeActions,
+                     PostActions, PageEditorModal, SidebarTree)
 lib/                 SQLite helpers (lib/db.ts), tree utilities (lib/tree.ts),
-                     Markdown renderer, auth helpers
+                     session guards (lib/session.ts), Markdown renderer, auth helpers
 public/icon.png      app icon (also used by the Unraid template)
 unraid/              Unraid Docker template + registry-login restore script
 Dockerfile           multi-stage build (deps -> builder -> runner)

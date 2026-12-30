@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { listPublishedPosts } from "@/lib/db";
+import { listAllPosts, listPublishedPosts } from "@/lib/db";
 import { buildTree, findPath } from "@/lib/tree";
+import { isAuthenticated, requireAuth } from "@/lib/session";
 import { renderMarkdown } from "@/lib/markdown";
+import PostActions from "@/components/PostActions";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,7 @@ function formatDate(value: string): string {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  if (!(await isAuthenticated())) return { title: "Sign in" };
   const { slug } = await params;
   const decoded = decodeURIComponent(slug);
   const post = listPublishedPosts().find((page) => page.slug === decoded);
@@ -31,10 +34,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PostPage({ params }: Props) {
   const { slug } = await params;
   const decoded = decodeURIComponent(slug);
+  await requireAuth(`/posts/${encodeURIComponent(decoded)}`);
+
   const posts = listPublishedPosts();
   const post = posts.find((page) => page.slug === decoded);
   if (!post) notFound();
 
+  const allPosts = listAllPosts();
   const tree = buildTree(posts);
   const trail = findPath(tree, (node) => node.slug === decoded) ?? [];
   const current = trail[trail.length - 1];
@@ -63,8 +69,14 @@ export default async function PostPage({ params }: Props) {
         </span>
       </nav>
 
-      <h1>{post.title}</h1>
-      <time dateTime={post.updated_at}>Updated {formatDate(post.updated_at)}</time>
+      <div className="post-head">
+        <div className="post-heading">
+          <h1>{post.title}</h1>
+          <time dateTime={post.updated_at}>Updated {formatDate(post.updated_at)}</time>
+        </div>
+        <PostActions post={post} allPosts={allPosts} />
+      </div>
+
       {post.excerpt ? <p className="post-excerpt">{post.excerpt}</p> : null}
       <div className="post-body" dangerouslySetInnerHTML={{ __html: html }} />
 

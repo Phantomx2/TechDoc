@@ -94,7 +94,7 @@ export async function POST(req: Request) {
       db.prepare(
         "UPDATE posts SET slug = ?, title = ?, excerpt = ?, body = ?, published = ?, parent_id = ?, updated_at = ? WHERE id = ?"
       ).run(slug, title, excerpt, body, published, parentId, now, id);
-      return NextResponse.json({ ok: true, id });
+      return NextResponse.json({ ok: true, id, slug });
     }
   }
 
@@ -111,7 +111,7 @@ export async function POST(req: Request) {
     )
     .run(slug, title, excerpt, body, published, parentId, now, now);
 
-  return NextResponse.json({ ok: true, id: Number(result.lastInsertRowid) });
+  return NextResponse.json({ ok: true, id: Number(result.lastInsertRowid), slug });
 }
 
 export async function DELETE(req: Request) {
