@@ -1,15 +1,18 @@
 # TechDoc
 
-A small self-hosted blog / technical documentation site: **Next.js (App Router, standalone) + SQLite**, with a password-protected admin panel for writing posts in Markdown.
+A small self-hosted wiki / technical documentation site: **Next.js (App Router, standalone) + SQLite**, with a Confluence-style page tree and a password-protected admin panel for writing pages in Markdown.
 
 - Repository: <https://gitlab.com/phantomx/techdoc>
 - Container image: `registry.gitlab.com/phantomx/techdoc:latest` (built by GitLab CI on every push to `main`)
 
 ## Features
 
-- Public post list (`/`) and post pages (`/posts/<slug>`) with sanitized Markdown rendering
-- Admin panel (`/admin`): sign in, create / edit / delete posts, publish or keep as draft
-- SQLite database at `/data/blog.db` (mapped to `/mnt/user/appdata/techdoc` on Unraid), created and seeded on first start
+- Left-hand navigation tree of all published pages, with collapsible branches and the active page highlighted (auto-expands to the current page)
+- Page hierarchy: every page can have a parent page; pages show breadcrumbs, their child pages, and `/` lists the top-level pages
+- Sanitized Markdown rendering on page views (`/posts/<slug>`)
+- Admin panel (`/admin`): sign in, create / edit / delete pages, pick a parent page, publish or keep as draft; **+ Child** adds a sub-page directly under a row
+- Moving a page moves its whole sub-tree; cycles are rejected; deleting a page moves its child pages up one level
+- SQLite database at `/data/blog.db` (mapped to `/mnt/user/appdata/techdoc` on Unraid), created and seeded on first start. Existing pre-hierarchy databases are migrated automatically (`parent_id` column added)
 - Health endpoint `GET /api/health` (used by the container `HEALTHCHECK`)
 - Small multi-stage image, runs as unprivileged user `nextjs` (uid 1001)
 
@@ -73,7 +76,18 @@ mkdir -p /boot/config
 cp /root/.docker/config.json /boot/config/docker-config.json
 ```
 
-`/root` lives in RAM on Unraid, so the login is lost on reboot unless restored. Add the script in [`unraid/restore-docker-config.sh`](unraid/restore-docker-config.sh) as a **User Script** scheduled **At Startup of Array** to copy the saved credentials back at boot.
+`/root` lives in RAM on Unraid, so the login is lost on reboot unless restored. Either:
+
+- add a block to `/boot/config/go` **before** the `emhttp` line that copies `/boot/config/docker-config.json` to `/root/.docker/config.json` (`chmod 600`), or
+- add [`unraid/restore-docker-config.sh`](unraid/restore-docker-config.sh) as a **User Script** scheduled **At Startup of Array**.
+
+```bash
+if [ -f /boot/config/docker-config.json ]; then
+  mkdir -p /root/.docker
+  cp /boot/config/docker-config.json /root/.docker/config.json
+  chmod 600 /root/.docker/config.json
+fi
+```
 
 ### 3. Add the container template
 
@@ -83,10 +97,10 @@ cp /root/.docker/config.json /boot/config/docker-config.json
 
 ```bash
 # from the repo checkout on the server (e.g. /mnt/user/Projects/Unraid/Blog):
-cp unraid/techdoc.xml /boot/config/plugins/dockerMan/templates-user/techdoc.xml
+cp unraid/techdoc.xml /boot/config/plugins/dockerMan/templates-user/my-techdoc.xml
 ```
 
-Then: **Docker tab → Add Container → Template: techdoc**, set the fields:
+Then: **Docker tab → Add Container → Template: TechDoc**, set the fields:
 
 | Field | Value |
 | --- | --- |
@@ -110,12 +124,14 @@ Everything lives in `/mnt/user/appdata/techdoc` (`blog.db`, plus SQLite `-wal`/`
 
 ```
 app/                 Next.js App Router pages and route handlers
-  page.tsx           public post list
-  posts/[slug]/      single post page
+  layout.tsx         header/footer + persistent left navigation tree
+  page.tsx           home: top-level pages
+  posts/[slug]/      page view with breadcrumbs, Markdown body, child pages
   admin/             admin page (server component)
   api/               health, auth (login/logout), posts (save/delete)
-components/          client components (AdminLogin, AdminPanel)
-lib/                 SQLite helpers, Markdown renderer, auth helpers
+components/          client components (AdminLogin, AdminPanel, SidebarTree)
+lib/                 SQLite helpers (lib/db.ts), tree utilities (lib/tree.ts),
+                     Markdown renderer, auth helpers
 public/icon.png      app icon (also used by the Unraid template)
 unraid/              Unraid Docker template + registry-login restore script
 Dockerfile           multi-stage build (deps -> builder -> runner)

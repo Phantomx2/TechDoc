@@ -29,6 +29,16 @@ export async function POST(req: Request) {
   const published = data.published ? 1 : 0;
   const slug = slugify(String(data.slug ?? "") || title);
   const id = Number(data.id);
+  const isUpdate = Number.isInteger(id) && id > 0;
+
+  let parentId: number | null = null;
+  const rawParent = data.parent_id;
+  if (rawParent !== null && rawParent !== undefined && rawParent !== "") {
+    parentId = Number(rawParent);
+    if (!Number.isInteger(parentId) || parentId <= 0) {
+      return NextResponse.json({ error: "Invalid parent page." }, { status: 400 });
+    }
+  }
 
   if (!title) {
     return NextResponse.json({ error: "Title is required." }, { status: 400 });
@@ -40,7 +50,37 @@ export async function POST(req: Request) {
   const db = getDb();
   const now = new Date().toISOString();
 
-  if (Number.isInteger(id) && id > 0) {
+  if (parentId !== null) {
+    const parent = db.prepare("SELECT id FROM posts WHERE id = ?").get(parentId) as
+      | { id: number }
+      | undefined;
+    if (!parent) {
+      return NextResponse.json({ error: "Parent page does not exist." }, { status: 400 });
+    }
+    if (isUpdate) {
+      if (parentId === id) {
+        return NextResponse.json({ error: "A page cannot be its own parent." }, { status: 400 });
+      }
+      const descendants = db
+        .prepare(
+          `WITH RECURSIVE d(id) AS (
+             SELECT id FROM posts WHERE parent_id = ?
+             UNION ALL
+             SELECT p.id FROM posts p JOIN d ON p.parent_id = d.id
+           )
+           SELECT id FROM d`
+        )
+        .all(id) as { id: number }[];
+      if (descendants.some((row) => row.id === parentId)) {
+        return NextResponse.json(
+          { error: "A page cannot be moved under one of its own sub-pages." },
+          { status: 400 }
+        );
+      }
+    }
+  }
+
+  if (isUpdate) {
     const existing = db.prepare("SELECT id FROM posts WHERE id = ?").get(id) as
       | { id: number }
       | undefined;
@@ -49,11 +89,11 @@ export async function POST(req: Request) {
         .prepare("SELECT id FROM posts WHERE slug = ? AND id != ?")
         .get(slug, id) as { id: number } | undefined;
       if (clash) {
-        return NextResponse.json({ error: "Another post already uses that slug." }, { status: 409 });
+        return NextResponse.json({ error: "Another page already uses that slug." }, { status: 409 });
       }
       db.prepare(
-        "UPDATE posts SET slug = ?, title = ?, excerpt = ?, body = ?, published = ?, updated_at = ? WHERE id = ?"
-      ).run(slug, title, excerpt, body, published, now, id);
+        "UPDATE posts SET slug = ?, title = ?, excerpt = ?, body = ?, published = ?, parent_id = ?, updated_at = ? WHERE id = ?"
+      ).run(slug, title, excerpt, body, published, parentId, now, id);
       return NextResponse.json({ ok: true, id });
     }
   }
@@ -62,14 +102,14 @@ export async function POST(req: Request) {
     | { id: number }
     | undefined;
   if (clash) {
-    return NextResponse.json({ error: "A post with that slug already exists." }, { status: 409 });
+    return NextResponse.json({ error: "A page with that slug already exists." }, { status: 409 });
   }
 
   const result = db
     .prepare(
-      "INSERT INTO posts (slug, title, excerpt, body, published, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+      "INSERT INTO posts (slug, title, excerpt, body, published, parent_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
     )
-    .run(slug, title, excerpt, body, published, now, now);
+    .run(slug, title, excerpt, body, published, parentId, now, now);
 
   return NextResponse.json({ ok: true, id: Number(result.lastInsertRowid) });
 }
@@ -85,6 +125,24 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "Invalid id." }, { status: 400 });
   }
 
-  getDb().prepare("DELETE FROM posts WHERE id = ?").run(id);
+  const db = getDb();
+  const removeWithPromotion = db.transaction((targetId: number): boolean => {
+    const target = db
+      .prepare("SELECT id, parent_id FROM posts WHERE id = ?")
+      .get(targetId) as { id: number; parent_id: number | null } | undefined;
+    if (!target) return false;
+    // Move direct children up one level before removing the page.
+    db.prepare("UPDATE posts SET parent_id = ? WHERE parent_id = ?").run(
+      target.parent_id,
+      targetId
+    );
+    db.prepare("DELETE FROM posts WHERE id = ?").run(targetId);
+    return true;
+  });
+
+  const removed = removeWithPromotion(id);
+  if (!removed) {
+    return NextResponse.json({ error: "Page not found." }, { status: 404 });
+  }
   return NextResponse.json({ ok: true });
 }

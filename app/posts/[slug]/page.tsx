@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getPublishedPostBySlug } from "@/lib/db";
+import { listPublishedPosts } from "@/lib/db";
+import { buildTree, findPath } from "@/lib/tree";
 import { renderMarkdown } from "@/lib/markdown";
 
 export const dynamic = "force-dynamic";
@@ -18,8 +19,9 @@ function formatDate(value: string): string {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const post = getPublishedPostBySlug(decodeURIComponent(slug));
-  if (!post) return { title: "Post not found" };
+  const decoded = decodeURIComponent(slug);
+  const post = listPublishedPosts().find((page) => page.slug === decoded);
+  if (!post) return { title: "Page not found" };
   return {
     title: `${post.title} · ${process.env.SITE_TITLE || "TechDoc"}`,
     description: post.excerpt || undefined,
@@ -28,19 +30,59 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PostPage({ params }: Props) {
   const { slug } = await params;
-  const post = getPublishedPostBySlug(decodeURIComponent(slug));
+  const decoded = decodeURIComponent(slug);
+  const posts = listPublishedPosts();
+  const post = posts.find((page) => page.slug === decoded);
   if (!post) notFound();
+
+  const tree = buildTree(posts);
+  const trail = findPath(tree, (node) => node.slug === decoded) ?? [];
+  const current = trail[trail.length - 1];
+  const ancestors = trail.slice(0, -1);
+  const children = current ? current.children : [];
+
   const html = await renderMarkdown(post.body);
 
   return (
     <article className="post">
-      <p className="back">
-        <Link href="/">&larr; All posts</Link>
-      </p>
+      <nav className="breadcrumbs" aria-label="Breadcrumb">
+        <Link href="/">Home</Link>
+        {ancestors.map((node) => (
+          <span key={node.id} className="crumb">
+            <span className="crumb-sep" aria-hidden="true">
+              /
+            </span>
+            <Link href={`/posts/${node.slug}`}>{node.title}</Link>
+          </span>
+        ))}
+        <span className="crumb">
+          <span className="crumb-sep" aria-hidden="true">
+            /
+          </span>
+          <span aria-current="page">{post.title}</span>
+        </span>
+      </nav>
+
       <h1>{post.title}</h1>
-      <time dateTime={post.created_at}>{formatDate(post.created_at)}</time>
+      <time dateTime={post.updated_at}>Updated {formatDate(post.updated_at)}</time>
       {post.excerpt ? <p className="post-excerpt">{post.excerpt}</p> : null}
       <div className="post-body" dangerouslySetInnerHTML={{ __html: html }} />
+
+      {children.length > 0 ? (
+        <section className="child-pages" aria-label="Child pages">
+          <h2>Child pages</h2>
+          <ul className="child-list">
+            {children.map((child) => (
+              <li key={child.id}>
+                <Link href={`/posts/${child.slug}`} className="child-card">
+                  <span className="child-title">{child.title}</span>
+                  {child.excerpt ? <span className="child-excerpt">{child.excerpt}</span> : null}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </article>
   );
 }

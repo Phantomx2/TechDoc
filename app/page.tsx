@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { listPublishedPosts } from "@/lib/db";
+import { buildTree } from "@/lib/tree";
 
 export const dynamic = "force-dynamic";
 
@@ -12,25 +13,33 @@ function formatDate(value: string): string {
 }
 
 export default function HomePage() {
-  const posts = listPublishedPosts();
+  const tree = buildTree(listPublishedPosts());
   return (
     <>
       <section className="hero">
         <h1>Notes, guides &amp; documentation</h1>
-        <p>Long-form technical notes, published from a tiny Next.js + SQLite app.</p>
+        <p>
+          Browse the knowledge base from the navigation tree, or start from one of the top-level
+          pages below.
+        </p>
       </section>
 
-      {posts.length === 0 ? (
-        <p className="empty">No posts published yet.</p>
+      {tree.length === 0 ? (
+        <p className="empty">No pages published yet.</p>
       ) : (
         <ul className="post-list">
-          {posts.map((post) => (
-            <li key={post.id} className="post-card">
+          {tree.map((node) => (
+            <li key={node.id} className="post-card">
               <h2>
-                <Link href={`/posts/${post.slug}`}>{post.title}</Link>
+                <Link href={`/posts/${node.slug}`}>{node.title}</Link>
               </h2>
-              <time dateTime={post.created_at}>{formatDate(post.created_at)}</time>
-              {post.excerpt ? <p>{post.excerpt}</p> : null}
+              <time dateTime={node.updated_at}>{formatDate(node.updated_at)}</time>
+              {node.excerpt ? <p>{node.excerpt}</p> : null}
+              {node.children.length > 0 ? (
+                <p className="child-count">
+                  {node.children.length} sub-page{node.children.length === 1 ? "" : "s"}
+                </p>
+              ) : null}
             </li>
           ))}
         </ul>

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { Post } from "@/lib/db";
+import { buildTree, collectIds, findNode, flattenTree } from "@/lib/tree";
 
 type Draft = {
   id: number | null;
@@ -11,6 +12,7 @@ type Draft = {
   excerpt: string;
   body: string;
   published: boolean;
+  parent_id: number | null;
 };
 
 const EMPTY_DRAFT: Draft = {
@@ -20,7 +22,16 @@ const EMPTY_DRAFT: Draft = {
   excerpt: "",
   body: "",
   published: true,
+  parent_id: null,
 };
+
+function formatDate(value: string): string {
+  return new Date(value).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
 
 export default function AdminPanel({ initialPosts }: { initialPosts: Post[] }) {
   const router = useRouter();
@@ -30,11 +41,15 @@ export default function AdminPanel({ initialPosts }: { initialPosts: Post[] }) {
   const [busy, setBusy] = useState(false);
 
   const posts = initialPosts;
+  const tree = buildTree(posts);
+  const flat = flattenTree(tree);
+  const editingNode = draft?.id != null ? findNode(tree, draft.id) : null;
+  const excludedParents = editingNode ? new Set(collectIds(editingNode)) : new Set<number>();
 
-  function startNew() {
+  function startNew(parentId: number | null = null) {
     setError("");
     setNotice("");
-    setDraft({ ...EMPTY_DRAFT });
+    setDraft({ ...EMPTY_DRAFT, parent_id: parentId });
   }
 
   function startEdit(post: Post) {
@@ -47,6 +62,7 @@ export default function AdminPanel({ initialPosts }: { initialPosts: Post[] }) {
       excerpt: post.excerpt,
       body: post.body,
       published: Boolean(post.published),
+      parent_id: post.parent_id ?? null,
     });
   }
 
@@ -64,7 +80,7 @@ export default function AdminPanel({ initialPosts }: { initialPosts: Post[] }) {
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
-        setError(data.error || "Could not save the post.");
+        setError(data.error || "Could not save the page.");
         return;
       }
       setDraft(null);
@@ -78,7 +94,12 @@ export default function AdminPanel({ initialPosts }: { initialPosts: Post[] }) {
   }
 
   async function remove(post: Post) {
-    if (!window.confirm(`Delete "${post.title}"? This cannot be undone.`)) return;
+    const childCount = posts.filter((p) => p.parent_id === post.id).length;
+    const extra =
+      childCount > 0
+        ? ` ${childCount} child page${childCount === 1 ? "" : "s"} will be moved up one level.`
+        : "";
+    if (!window.confirm(`Delete "${post.title}"?${extra} This cannot be undone.`)) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -86,7 +107,7 @@ export default function AdminPanel({ initialPosts }: { initialPosts: Post[] }) {
       const res = await fetch(`/api/posts?id=${post.id}`, { method: "DELETE" });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
-        setError(data.error || "Could not delete the post.");
+        setError(data.error || "Could not delete the page.");
         return;
       }
       setNotice("Deleted.");
@@ -109,12 +130,12 @@ export default function AdminPanel({ initialPosts }: { initialPosts: Post[] }) {
         <div>
           <h1>Admin</h1>
           <p className="muted">
-            {posts.length} post{posts.length === 1 ? "" : "s"}
+            {posts.length} page{posts.length === 1 ? "" : "s"}
           </p>
         </div>
         <div className="admin-actions">
-          <button type="button" className="btn primary" onClick={startNew} disabled={busy}>
-            New post
+          <button type="button" className="btn primary" onClick={() => startNew()} disabled={busy}>
+            New page
           </button>
           <button type="button" className="btn" onClick={logout} disabled={busy}>
             Sign out
@@ -135,7 +156,7 @@ export default function AdminPanel({ initialPosts }: { initialPosts: Post[] }) {
 
       {draft ? (
         <form className="editor" onSubmit={save}>
-          <h2>{draft.id ? "Edit post" : "New post"}</h2>
+          <h2>{draft.id ? "Edit page" : "New page"}</h2>
           <label>
             Title
             <input
@@ -143,6 +164,26 @@ export default function AdminPanel({ initialPosts }: { initialPosts: Post[] }) {
               onChange={(e) => setDraft({ ...draft, title: e.target.value })}
               required
             />
+          </label>
+          <label>
+            Parent page
+            <select
+              value={draft.parent_id ?? ""}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  parent_id: e.target.value === "" ? null : Number(e.target.value),
+                })
+              }
+            >
+              <option value="">None (top level)</option>
+              {flat.map(({ node, depth }) => (
+                <option key={node.id} value={node.id} disabled={excludedParents.has(node.id)}>
+                  {"— ".repeat(depth)}
+                  {node.title}
+                </option>
+              ))}
+            </select>
           </label>
           <label>
             Slug
@@ -179,7 +220,7 @@ export default function AdminPanel({ initialPosts }: { initialPosts: Post[] }) {
           </label>
           <div className="editor-actions">
             <button type="submit" className="btn primary" disabled={busy}>
-              {busy ? "Saving…" : "Save post"}
+              {busy ? "Saving…" : "Save page"}
             </button>
             <button
               type="button"
@@ -193,28 +234,28 @@ export default function AdminPanel({ initialPosts }: { initialPosts: Post[] }) {
         </form>
       ) : (
         <ul className="admin-list">
-          {posts.length === 0 ? (
-            <li className="empty">No posts yet. Create your first one.</li>
+          {flat.length === 0 ? (
+            <li className="empty">No pages yet. Create your first one.</li>
           ) : null}
-          {posts.map((post) => (
-            <li key={post.id} className="admin-row">
-              <div>
-                <strong>{post.title}</strong>
+          {flat.map(({ node, depth }) => (
+            <li
+              key={node.id}
+              className="admin-row"
+              style={{ marginLeft: depth > 0 ? `${depth * 20}px` : undefined }}
+            >
+              <div className="admin-row-main">
+                <strong>{node.title}</strong>
                 <span className="muted">
                   {" "}
-                  /{post.slug} &middot; {post.published ? "published" : "draft"} &middot; updated{" "}
-                  {new Date(post.updated_at).toLocaleDateString("en-US", {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                  })}
+                  /{node.slug} &middot; {node.published ? "published" : "draft"} &middot; updated{" "}
+                  {formatDate(node.updated_at)}
                 </span>
               </div>
               <div className="row-actions">
-                {post.published ? (
+                {node.published ? (
                   <a
                     className="btn small"
-                    href={`/posts/${post.slug}`}
+                    href={`/posts/${node.slug}`}
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -224,7 +265,15 @@ export default function AdminPanel({ initialPosts }: { initialPosts: Post[] }) {
                 <button
                   type="button"
                   className="btn small"
-                  onClick={() => startEdit(post)}
+                  onClick={() => startNew(node.id)}
+                  disabled={busy}
+                >
+                  + Child
+                </button>
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() => startEdit(node)}
                   disabled={busy}
                 >
                   Edit
@@ -232,7 +281,7 @@ export default function AdminPanel({ initialPosts }: { initialPosts: Post[] }) {
                 <button
                   type="button"
                   className="btn small danger"
-                  onClick={() => remove(post)}
+                  onClick={() => remove(node)}
                   disabled={busy}
                 >
                   Delete
