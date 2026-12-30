@@ -1,6 +1,6 @@
 # TechDoc
 
-A small self-hosted wiki / technical documentation site: **Next.js (App Router, standalone) + SQLite**, with a Confluence-style page tree, a login-gated UI and inline page editing in Markdown.
+A small self-hosted wiki / technical documentation site: **Next.js (App Router, standalone) + SQLite**, with a Confluence-style page tree, a login-gated UI and inline page editing in a rich-text editor (with an optional Markdown source mode).
 
 - Repository: <https://gitlab.com/phantomx/techdoc>
 - Container image: `registry.gitlab.com/phantomx/techdoc:latest` (built by GitLab CI on every push to `main`)
@@ -10,13 +10,16 @@ A small self-hosted wiki / technical documentation site: **Next.js (App Router, 
 - Left-hand navigation tree of all published pages, with collapsible branches and the active page highlighted (auto-expands to the current page)
 - Page hierarchy: every page can have a parent page; pages show breadcrumbs, their child pages, and `/` lists the top-level pages
 - Login gate: opening the site while signed out shows a login screen (`/login`); everything except `/api/health` and the login endpoints requires a session
-- Sanitized Markdown rendering on page views (`/posts/<slug>`)
+- WYSIWYG body editor (TipTap / ProseMirror) with headings, bold/italic/underline/strikethrough, inline code, lists, quotes, links, images, tables and horizontal rules
+- **Code block** format with a language selector and syntax highlighting on page view for **C++**, **C#**, **HLSL**, **Python** and **vex** (plus GLSL, Markdown, Bash, JSON, JavaScript, TypeScript, SQL and plain text); fence aliases like `c++`, `c#` and `py` work in Markdown too
+- **Markdown** source mode in the same editor modal: switch between Rich text and Markdown at any time, edit the Markdown, and switch back to see it formatted
+- Content is stored sanitized (rich-text pages as HTML, Markdown pages as Markdown) and rendered sanitized on page views (`/posts/<slug>`)
 - Inline editing (no separate admin area):
   - **Home** has a **New page** button on the top right of the home section
   - Every page view has **New page**, **Edit** and **Delete** buttons on the top right of the post box
-  - The editor modal lets you set title, parent page, slug, excerpt, Markdown body and published/draft state; **New page** inside a post defaults its parent to the current page
+  - The editor modal lets you set title, parent page, slug, excerpt, body (Rich text or Markdown) and published/draft state; **New page** inside a post defaults its parent to the current page
 - Moving a page moves its whole sub-tree; cycles are rejected; deleting a page moves its child pages up one level; changing a slug redirects to the new URL
-- SQLite database at `/data/blog.db` (mapped to `/mnt/user/appdata/techdoc` on Unraid), created and seeded on first start. Existing pre-hierarchy databases are migrated automatically (`parent_id` column added)
+- SQLite database at `/data/blog.db` (mapped to `/mnt/user/appdata/techdoc` on Unraid), created and seeded on first start. Existing databases are migrated automatically: the `parent_id` column is added for the page hierarchy and `body_format` (default `markdown`) keeps existing Markdown pages editable as before
 - Health endpoint `GET /api/health` (used by the container `HEALTHCHECK`)
 - Small multi-stage image, runs as unprivileged user `nextjs` (uid 1001)
 
@@ -114,7 +117,7 @@ Then: **Docker tab → Add Container → Template: TechDoc**, set the fields:
 | Admin Password | a password you choose |
 | Site Title | `TechDoc` (optional) |
 
-Click **Apply**. Open `http://<unraid-ip>:3100` and sign in at `/admin`.
+Click **Apply**. Open `http://<unraid-ip>:3100` and sign in with the Admin Password.
 
 ### Updating
 
@@ -131,13 +134,16 @@ app/                 Next.js App Router pages and route handlers
   layout.tsx         header/footer + persistent left navigation tree
   login/             login screen
   page.tsx           home: top-level pages + New page button
-  posts/[slug]/      page view with breadcrumbs, inline actions, Markdown body, child pages
+  posts/[slug]/      page view with breadcrumbs, inline actions, page body, child pages
   admin/             legacy URL, redirects to home
   api/               health, auth (login/logout), posts (save/delete)
 components/          client components (LoginForm, SignOutButton, HomeActions,
-                     PostActions, PageEditorModal, SidebarTree)
+                     PostActions, PageEditorModal, PostBody, SidebarTree)
 lib/                 SQLite helpers (lib/db.ts), tree utilities (lib/tree.ts),
-                     session guards (lib/session.ts), Markdown renderer, auth helpers
+                     session guards (lib/session.ts), sanitizer + Markdown renderer
+                     (lib/markdown.ts), rich-text/Markdown conversion (lib/editor-content.ts),
+                     code languages + syntax highlighter (lib/code-languages.ts,
+                     lib/highlight-client.ts), auth helpers
 public/icon.png      app icon (also used by the Unraid template)
 unraid/              Unraid Docker template + registry-login restore script
 Dockerfile           multi-stage build (deps -> builder -> runner)

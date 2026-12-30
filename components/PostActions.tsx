@@ -1,9 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import type { Post } from "@/lib/db";
-import PageEditorModal from "@/components/PageEditorModal";
+
+// Load the rich-text editor only when someone actually opens the editor.
+const PageEditorModal = dynamic(() => import("@/components/PageEditorModal"), {
+  ssr: false,
+});
 
 type Mode = "new" | "edit" | null;
 

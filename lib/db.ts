@@ -8,6 +8,7 @@ export type Post = {
   title: string;
   excerpt: string;
   body: string;
+  body_format: "html" | "markdown";
   published: number;
   parent_id: number | null;
   created_at: string;
@@ -34,6 +35,7 @@ function open(): Database.Database {
       title TEXT NOT NULL,
       excerpt TEXT NOT NULL DEFAULT '',
       body TEXT NOT NULL DEFAULT '',
+      body_format TEXT NOT NULL DEFAULT 'markdown',
       published INTEGER NOT NULL DEFAULT 1,
       parent_id INTEGER REFERENCES posts(id) ON DELETE SET NULL,
       created_at TEXT NOT NULL,
@@ -41,12 +43,16 @@ function open(): Database.Database {
     );
   `);
 
-  // Migration for databases created before the page hierarchy existed.
+  // Migrations for databases created before the page hierarchy / rich-text editor existed.
   const columns = db.prepare("PRAGMA table_info(posts)").all() as { name: string }[];
   if (!columns.some((column) => column.name === "parent_id")) {
     db.exec(
       "ALTER TABLE posts ADD COLUMN parent_id INTEGER REFERENCES posts(id) ON DELETE SET NULL"
     );
+  }
+  if (!columns.some((column) => column.name === "body_format")) {
+    // Existing pages were written in Markdown.
+    db.exec("ALTER TABLE posts ADD COLUMN body_format TEXT NOT NULL DEFAULT 'markdown'");
   }
 
   const count = db.prepare("SELECT COUNT(*) AS n FROM posts").get() as { n: number };
@@ -66,8 +72,8 @@ function open(): Database.Database {
           "This site is up and running. Pages are organised as a tree: every page can have child pages, and the navigation on the left mirrors that hierarchy.",
           "",
           "- Use the tree on the left to move between pages.",
-          "- Sign in at **/admin** to create pages, choose their parent page, or move an existing page somewhere else in the tree.",
-          "- Posts are written in Markdown and stored in SQLite at `/data/blog.db` (mapped to `/mnt/user/appdata/techdoc` on Unraid).",
+          "- Click **New page** on the home page or on any page to create a page, choose its parent, or move an existing page somewhere else in the tree.",
+          "- Pages are written in the rich-text editor (or its Markdown source mode) and stored in SQLite at `/data/blog.db` (mapped to `/mnt/user/appdata/techdoc` on Unraid).",
           "- Set `ADMIN_PASSWORD` in the container settings to control who can sign in.",
           "",
         ].join("\n"),
@@ -88,10 +94,10 @@ function open(): Database.Database {
         "",
         "### Create a page",
         "",
-        "1. Open **/admin** and sign in.",
-        "2. Click **New page** (or **+ Child** on an existing row to add a sub-page directly under it).",
+        "1. Sign in when you open the site.",
+        "2. Click **New page** on the home page, or **New page** on an existing page to add a sub-page.",
         "3. Pick a **Parent page** - or *None (top level)* for a root page.",
-        "4. Write the body in Markdown and click **Save page**.",
+        "4. Write the body in the rich-text editor and click **Save page**. Switch to **Markdown** any time if you prefer plain Markdown.",
         "",
         "### Reorganise",
         "",

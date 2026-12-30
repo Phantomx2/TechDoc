@@ -4,8 +4,9 @@ import type { Metadata } from "next";
 import { listAllPosts, listPublishedPosts } from "@/lib/db";
 import { buildTree, findPath } from "@/lib/tree";
 import { isAuthenticated, requireAuth } from "@/lib/session";
-import { renderMarkdown } from "@/lib/markdown";
+import { renderPageBody } from "@/lib/markdown";
 import PostActions from "@/components/PostActions";
+import PostBody from "@/components/PostBody";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,7 @@ export default async function PostPage({ params }: Props) {
   const ancestors = trail.slice(0, -1);
   const children = current ? current.children : [];
 
-  const html = await renderMarkdown(post.body);
+  const html = await renderPageBody(post.body, post.body_format);
 
   return (
     <article className="post">
@@ -78,7 +79,7 @@ export default async function PostPage({ params }: Props) {
       </div>
 
       {post.excerpt ? <p className="post-excerpt">{post.excerpt}</p> : null}
-      <div className="post-body" dangerouslySetInnerHTML={{ __html: html }} />
+      <PostBody html={html} />
 
       {children.length > 0 ? (
         <section className="child-pages" aria-label="Child pages">

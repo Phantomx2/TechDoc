@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { COOKIE_NAME, verifySessionToken } from "@/lib/auth";
 import { getDb, slugify } from "@/lib/db";
+import { sanitizeRichHtml } from "@/lib/markdown";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,10 @@ export async function POST(req: Request) {
 
   const title = String(data.title ?? "").trim();
   const excerpt = String(data.excerpt ?? "").trim();
-  const body = String(data.body ?? "");
+  const format: "html" | "markdown" = data.format === "markdown" ? "markdown" : "html";
+  const rawBody = String(data.body ?? "");
+  // Rich-text HTML is sanitized before it is stored, and again when it is rendered.
+  const body = format === "html" ? sanitizeRichHtml(rawBody) : rawBody;
   const published = data.published ? 1 : 0;
   const slug = slugify(String(data.slug ?? "") || title);
   const id = Number(data.id);
@@ -92,9 +96,9 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Another page already uses that slug." }, { status: 409 });
       }
       db.prepare(
-        "UPDATE posts SET slug = ?, title = ?, excerpt = ?, body = ?, published = ?, parent_id = ?, updated_at = ? WHERE id = ?"
-      ).run(slug, title, excerpt, body, published, parentId, now, id);
-      return NextResponse.json({ ok: true, id, slug });
+        "UPDATE posts SET slug = ?, title = ?, excerpt = ?, body = ?, body_format = ?, published = ?, parent_id = ?, updated_at = ? WHERE id = ?"
+      ).run(slug, title, excerpt, body, format, published, parentId, now, id);
+      return NextResponse.json({ ok: true, id, slug, format });
     }
   }
 
@@ -107,11 +111,11 @@ export async function POST(req: Request) {
 
   const result = db
     .prepare(
-      "INSERT INTO posts (slug, title, excerpt, body, published, parent_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+      "INSERT INTO posts (slug, title, excerpt, body, body_format, published, parent_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
     )
-    .run(slug, title, excerpt, body, published, parentId, now, now);
+    .run(slug, title, excerpt, body, format, published, parentId, now, now);
 
-  return NextResponse.json({ ok: true, id: Number(result.lastInsertRowid), slug });
+  return NextResponse.json({ ok: true, id: Number(result.lastInsertRowid), slug, format });
 }
 
 export async function DELETE(req: Request) {
