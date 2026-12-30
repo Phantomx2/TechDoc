@@ -1,93 +1,124 @@
 # TechDoc
 
+A small self-hosted blog / technical documentation site: **Next.js (App Router, standalone) + SQLite**, with a password-protected admin panel for writing posts in Markdown.
 
+- Repository: <https://gitlab.com/phantomx/techdoc>
+- Container image: `registry.gitlab.com/phantomx/techdoc:latest` (built by GitLab CI on every push to `main`)
 
-## Getting started
+## Features
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+- Public post list (`/`) and post pages (`/posts/<slug>`) with sanitized Markdown rendering
+- Admin panel (`/admin`): sign in, create / edit / delete posts, publish or keep as draft
+- SQLite database at `/data/blog.db` (mapped to `/mnt/user/appdata/techdoc` on Unraid), created and seeded on first start
+- Health endpoint `GET /api/health` (used by the container `HEALTHCHECK`)
+- Small multi-stage image, runs as unprivileged user `nextjs` (uid 1001)
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## Environment variables
 
-## Add your files
+| Variable | Default | Description |
+| --- | --- | --- |
+| `ADMIN_PASSWORD` | *(empty)* | Password for `/admin`. Editing is disabled until it is set. |
+| `AUTH_SECRET` | `ADMIN_PASSWORD` | Optional secret used to sign the login cookie. Changing it signs everyone out. |
+| `SITE_TITLE` | `TechDoc` | Title shown in the header and browser tab. |
+| `DATABASE_PATH` | `/data/blog.db` | Path to the SQLite file. |
+| `PORT` | `3000` | Port the server listens on inside the container. |
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## Local development
+
+Requires Node.js 22+ (or 24).
+
+```bash
+npm install
+DATABASE_PATH=./data/blog.db ADMIN_PASSWORD=dev npm run dev
+# open http://localhost:3000
+```
+
+## Docker (manual test)
+
+```bash
+docker build -t techdoc:latest .
+docker run --rm -p 3000:3000 \
+  -e ADMIN_PASSWORD=change-me \
+  -v /tmp/techdoc-data:/data \
+  techdoc:latest
+```
+
+## CI/CD
+
+`.gitlab-ci.yml` has a single `build_image` job that runs on pushes to the default branch:
+
+1. Logs in to the project's GitLab Container Registry with the automatic `CI_REGISTRY_*` credentials
+2. Builds the image with Docker BuildKit (`docker:27` + `docker:27-dind`)
+3. Pushes two tags: `latest` and `$CI_COMMIT_SHORT_SHA`
+
+The pipeline needs **shared runners enabled** for the project (Settings → CI/CD → Runners). If no runner is available the job stays pending until one is.
+
+## Installing on Unraid
+
+The image is in a **private** registry, so Unraid needs a read-only deploy token to pull it.
+
+### 1. Create a deploy token (GitLab UI)
+
+Project → **Settings → Repository → Deploy tokens**:
+
+- Name: `unraid-pull`
+- Scopes: `read_registry`
+- Copy the generated **username** and **token** (shown once).
+
+### 2. Log Unraid in to the registry (one time, in the Unraid web Terminal)
+
+```bash
+docker login registry.gitlab.com -u <deploy-token-username> -p <deploy-token>
+mkdir -p /boot/config
+cp /root/.docker/config.json /boot/config/docker-config.json
+```
+
+`/root` lives in RAM on Unraid, so the login is lost on reboot unless restored. Add the script in [`unraid/restore-docker-config.sh`](unraid/restore-docker-config.sh) as a **User Script** scheduled **At Startup of Array** to copy the saved credentials back at boot.
+
+### 3. Add the container template
+
+**Option A — template repository (custom repository):** in the Unraid Docker tab, add the repository URL `https://gitlab.com/phantomx/techdoc` under the template repositories setting; the `techdoc` template should then be selectable in *Add Container*.
+
+**Option B — copy the template to flash:**
+
+```bash
+# from the repo checkout on the server (e.g. /mnt/user/Projects/Unraid/Blog):
+cp unraid/techdoc.xml /boot/config/plugins/dockerMan/templates-user/techdoc.xml
+```
+
+Then: **Docker tab → Add Container → Template: techdoc**, set the fields:
+
+| Field | Value |
+| --- | --- |
+| Repository | `registry.gitlab.com/phantomx/techdoc:latest` |
+| WebUI Port | `3000` (host) → `3000` (container) |
+| Appdata | `/mnt/user/appdata/techdoc` → `/data` |
+| Admin Password | a password you choose |
+| Site Title | `TechDoc` (optional) |
+
+Click **Apply**. Open `http://<unraid-ip>:3000` and sign in at `/admin`.
+
+### Updating
+
+Push to `main` → wait for the pipeline to push `:latest` → in the Unraid Docker tab select **techdoc** and click **Force Update** (or run `docker pull registry.gitlab.com/phantomx/techdoc:latest` and restart the container).
+
+### Data & backups
+
+Everything lives in `/mnt/user/appdata/techdoc` (`blog.db`, plus SQLite `-wal`/`-shm` files while running). Your existing **appdata.backup** plugin covers it.
+
+## Project layout
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/PhantomX/techdoc.git
-git branch -M main
-git push -uf origin main
+app/                 Next.js App Router pages and route handlers
+  page.tsx           public post list
+  posts/[slug]/      single post page
+  admin/             admin page (server component)
+  api/               health, auth (login/logout), posts (save/delete)
+components/          client components (AdminLogin, AdminPanel)
+lib/                 SQLite helpers, Markdown renderer, auth helpers
+public/icon.png      app icon (also used by the Unraid template)
+unraid/              Unraid Docker template + registry-login restore script
+Dockerfile           multi-stage build (deps -> builder -> runner)
+docker-entrypoint.sh fixes /data ownership and drops to user `nextjs`
+.gitlab-ci.yml       build + push image to GitLab Container Registry
 ```
-
-## Integrate with your tools
-
-* [Set up project integrations](https://gitlab.com/PhantomX/techdoc/-/settings/integrations)
-
-## Collaborate with your team
-
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.

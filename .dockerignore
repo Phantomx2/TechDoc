@@ -1,0 +1,13 @@
+.git
+.gitignore
+.gitlab-ci.yml
+node_modules
+.next
+data
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+README.md
+unraid
