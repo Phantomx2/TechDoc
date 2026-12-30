@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <Container version="2">
-  <Name>techdoc</Name>
+  <Name>TechDoc</Name>
   <Repository>registry.gitlab.com/phantomx/techdoc:latest</Repository>
   <Registry>https://registry.gitlab.com</Registry>
   <Network>bridge</Network>
@@ -21,7 +21,7 @@
   <DonateText/>
   <DonateLink/>
   <Requires/>
-  <Config Name="WebUI Port" Target="3000" Default="3000" Mode="tcp" Description="Port for the web interface (the container listens on 3000)." Type="Port" Display="always" Required="true" Mask="false">3000</Config>
+  <Config Name="WebUI Port" Target="3000" Default="3000" Mode="tcp" Description="Host port for the web interface (the container itself listens on 3000)." Type="Port" Display="always" Required="true" Mask="false">3100</Config>
   <Config Name="Appdata" Target="/data" Default="/mnt/user/appdata/techdoc" Mode="rw" Description="Folder where the SQLite database (blog.db) is stored." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/techdoc</Config>
   <Config Name="Admin Password" Target="ADMIN_PASSWORD" Default="" Mode="" Description="Password for the /admin panel. Required to enable creating and editing posts." Type="Variable" Display="always" Required="true" Mask="true"></Config>
   <Config Name="Auth Secret" Target="AUTH_SECRET" Default="" Mode="" Description="Optional secret used to sign login cookies. If empty, ADMIN_PASSWORD is used. Changing it signs everyone out." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>

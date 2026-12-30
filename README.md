@@ -91,12 +91,12 @@ Then: **Docker tab → Add Container → Template: techdoc**, set the fields:
 | Field | Value |
 | --- | --- |
 | Repository | `registry.gitlab.com/phantomx/techdoc:latest` |
-| WebUI Port | `3000` (host) → `3000` (container) |
+| WebUI Port | `3100` (host) → `3000` (container) — change 3100 if that port is busy |
 | Appdata | `/mnt/user/appdata/techdoc` → `/data` |
 | Admin Password | a password you choose |
 | Site Title | `TechDoc` (optional) |
 
-Click **Apply**. Open `http://<unraid-ip>:3000` and sign in at `/admin`.
+Click **Apply**. Open `http://<unraid-ip>:3100` and sign in at `/admin`.
 
 ### Updating
 
