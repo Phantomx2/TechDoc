@@ -53,8 +53,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             {authed ? <SearchBar /> : null}
             {authed ? (
               <nav className="nav" aria-label="Account">
-                <Link href="/">Home</Link>
                 <Link href="/settings">Settings</Link>
+                <Link href="/">Home</Link>
                 <SignOutButton />
               </nav>
             ) : null}

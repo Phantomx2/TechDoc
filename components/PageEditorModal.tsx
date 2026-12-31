@@ -19,7 +19,7 @@ import Table from "@tiptap/extension-table";
 import TableRow from "@tiptap/extension-table-row";
 import TableHeader from "@tiptap/extension-table-header";
 import TableCell from "@tiptap/extension-table-cell";
-import Alignment from "@tiptap/extension-alignment";
+import TextAlign from "@tiptap/extension-text-align";
 import type { Post } from "@/lib/db";
 import { buildTree, collectIds, findNode, flattenTree } from "@/lib/tree";
 import { CODE_LANGUAGES } from "@/lib/code-languages";
@@ -160,7 +160,7 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
       StarterKit.configure({
         heading: { levels: [1, 2, 3, 4] },
       }),
-      Alignment,
+      TextAlign.configure({types: ["heading", "paragraph"],}),
       Underline,
       Link.configure({
         openOnClick: false,
