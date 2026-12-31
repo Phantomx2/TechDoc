@@ -14,13 +14,14 @@ A small self-hosted wiki / technical documentation site: **Next.js (App Router, 
 - **Code block** format with a language selector and syntax highlighting on page view for **C++**, **C#**, **HLSL**, **Python** and **vex** (plus GLSL, Markdown, Bash, JSON, JavaScript, TypeScript, SQL and plain text); fence aliases like `c++`, `c#` and `py` work in Markdown too
 - **Markdown** source mode in the same editor modal: switch between Rich text and Markdown at any time, edit the Markdown, and switch back to see it formatted
 - **Images and videos** in the body editor: use **Image / Video** to pick files, or drag and drop / paste pictures and videos straight into the page (works in Markdown mode too, inserting Markdown image syntax or `<video>` HTML). Uploads are authenticated, size-limited (default 100 MB per file), stored under `/data/uploads`, and served through an authenticated media route with HTTP range support for video seeking. PNG, JPEG, GIF, WebP, AVIF, MP4, WebM, OGG and MOV are supported
+- Optional **table of contents** at the top of a page: enable **Show table of contents** when editing; it is built from the page's Heading 1–4 formatting and each entry links straight to that heading
 - Content is stored sanitized (rich-text pages as HTML, Markdown pages as Markdown) and rendered sanitized on page views (`/posts/<slug>`)
 - Inline editing (no separate admin area):
   - **Home** has a **New page** button on the top right of the home section
   - Every page view has **New page**, **Edit** and **Delete** buttons on the top right of the post box
-  - The editor modal lets you set title, parent page, slug, excerpt, body (Rich text or Markdown) and published/draft state; **New page** inside a post defaults its parent to the current page
+  - The editor modal lets you set title, parent page, slug, excerpt, body (Rich text or Markdown), table-of-contents visibility and published/draft state; **New page** inside a post defaults its parent to the current page
 - Moving a page moves its whole sub-tree; cycles are rejected; deleting a page moves its child pages up one level; changing a slug redirects to the new URL
-- SQLite database at `/data/blog.db` (mapped to `/mnt/user/appdata/techdoc` on Unraid), created and seeded on first start. Existing databases are migrated automatically: the `parent_id` column is added for the page hierarchy and `body_format` (default `markdown`) keeps existing Markdown pages editable as before
+- SQLite database at `/data/blog.db` (mapped to `/mnt/user/appdata/techdoc` on Unraid), created and seeded on first start. Existing databases are migrated automatically: the `parent_id` column is added for the page hierarchy, `body_format` (default `markdown`) keeps existing Markdown pages editable as before, and `show_toc` (default `0`) controls the optional table of contents
 - Health endpoint `GET /api/health` (used by the container `HEALTHCHECK`)
 - Small multi-stage image, runs as unprivileged user `nextjs` (uid 1001)
 

@@ -31,6 +31,7 @@ export async function POST(req: Request) {
   const rawBody = String(data.body ?? "");
   // Rich-text HTML is sanitized before it is stored, and again when it is rendered.
   const body = format === "html" ? sanitizeRichHtml(rawBody) : rawBody;
+  const showToc = data.show_toc ? 1 : 0;
   const published = data.published ? 1 : 0;
   const slug = slugify(String(data.slug ?? "") || title);
   const id = Number(data.id);
@@ -97,8 +98,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Another page already uses that slug." }, { status: 409 });
       }
       db.prepare(
-        "UPDATE posts SET slug = ?, title = ?, excerpt = ?, body = ?, body_format = ?, published = ?, parent_id = ?, updated_at = ? WHERE id = ?"
-      ).run(slug, title, excerpt, body, format, published, parentId, now, id);
+        "UPDATE posts SET slug = ?, title = ?, excerpt = ?, body = ?, body_format = ?, show_toc = ?, published = ?, parent_id = ?, updated_at = ? WHERE id = ?"
+      ).run(slug, title, excerpt, body, format, showToc, published, parentId, now, id);
       return NextResponse.json({ ok: true, id, slug, format });
     }
   }
@@ -112,9 +113,9 @@ export async function POST(req: Request) {
 
   const result = db
     .prepare(
-      "INSERT INTO posts (slug, title, excerpt, body, body_format, published, parent_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      "INSERT INTO posts (slug, title, excerpt, body, body_format, show_toc, published, parent_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     )
-    .run(slug, title, excerpt, body, format, published, parentId, now, now);
+    .run(slug, title, excerpt, body, format, showToc, published, parentId, now, now);
 
   return NextResponse.json({ ok: true, id: Number(result.lastInsertRowid), slug, format });
 }

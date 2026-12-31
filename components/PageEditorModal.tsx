@@ -67,6 +67,7 @@ type Draft = {
   slug: string;
   title: string;
   excerpt: string;
+  show_toc: boolean;
   published: boolean;
   parent_id: number | null;
 };
@@ -78,6 +79,7 @@ function initialDraft(post: Post | undefined, defaultParentId: number | null | u
       slug: post.slug,
       title: post.title,
       excerpt: post.excerpt,
+      show_toc: Boolean(post.show_toc),
       published: Boolean(post.published),
       parent_id: post.parent_id ?? null,
     };
@@ -87,6 +89,7 @@ function initialDraft(post: Post | undefined, defaultParentId: number | null | u
     slug: "",
     title: "",
     excerpt: "",
+    show_toc: false,
     published: true,
     parent_id: defaultParentId ?? null,
   };
@@ -791,6 +794,14 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
             ) : null}
           </div>
 
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={draft.show_toc}
+              onChange={(e) => setDraft({ ...draft, show_toc: e.target.checked })}
+            />{" "}
+            Show table of contents (built from headings)
+          </label>
           <label className="check">
             <input
               type="checkbox"

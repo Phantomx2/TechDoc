@@ -9,6 +9,7 @@ export type Post = {
   excerpt: string;
   body: string;
   body_format: "html" | "markdown";
+  show_toc: number;
   published: number;
   parent_id: number | null;
   created_at: string;
@@ -36,6 +37,7 @@ function open(): Database.Database {
       excerpt TEXT NOT NULL DEFAULT '',
       body TEXT NOT NULL DEFAULT '',
       body_format TEXT NOT NULL DEFAULT 'markdown',
+      show_toc INTEGER NOT NULL DEFAULT 0,
       published INTEGER NOT NULL DEFAULT 1,
       parent_id INTEGER REFERENCES posts(id) ON DELETE SET NULL,
       created_at TEXT NOT NULL,
@@ -53,6 +55,9 @@ function open(): Database.Database {
   if (!columns.some((column) => column.name === "body_format")) {
     // Existing pages were written in Markdown.
     db.exec("ALTER TABLE posts ADD COLUMN body_format TEXT NOT NULL DEFAULT 'markdown'");
+  }
+  if (!columns.some((column) => column.name === "show_toc")) {
+    db.exec("ALTER TABLE posts ADD COLUMN show_toc INTEGER NOT NULL DEFAULT 0");
   }
 
   const count = db.prepare("SELECT COUNT(*) AS n FROM posts").get() as { n: number };
