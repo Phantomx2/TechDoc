@@ -640,7 +640,7 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
 
                     <div className="tool-group">
                       <ToolButton
-                        onClick={() => editor?.chain().focus().toggleAlignLeft().run()}
+                        onClick={() => editor?.chain().focus().setTextAlign("left").run()}
                         active={Boolean(editor?.isActive({ textAlign: "left" }))}
                         disabled={!editor}
                         title="Align left"
@@ -648,7 +648,7 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
                         &larr;
                       </ToolButton>
                       <ToolButton
-                        onClick={() => editor?.chain().focus().toggleAlignCenter().run()}
+                        onClick={() => editor?.chain().focus().setTextAlign("center").run()}
                         active={Boolean(editor?.isActive({ textAlign: "center" }))}
                         disabled={!editor}
                         title="Align center"
@@ -656,7 +656,7 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
                         &uarr;
                       </ToolButton>
                       <ToolButton
-                        onClick={() => editor?.chain().focus().toggleAlignRight().run()}
+                        onClick={() => editor?.chain().focus().setTextAlign("right").run()}
                         active={Boolean(editor?.isActive({ textAlign: "right" }))}
                         disabled={!editor}
                         title="Align right"
