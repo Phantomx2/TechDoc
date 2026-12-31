@@ -1,3 +1,4 @@
+import fs from "node:fs/promises";
 import path from "node:path";
 
 export type MediaKind = "image" | "video";
@@ -51,6 +52,39 @@ function databasePath(): string {
 /** Uploaded images/videos live next to the SQLite database (inside appdata on Unraid). */
 export function uploadsDir(): string {
   return path.join(path.dirname(path.resolve(databasePath())), "uploads");
+}
+
+const MEDIA_URL_PATTERN = /\/api\/media\/([A-Za-z0-9._-]+)/g;
+
+/** Filenames of uploaded media referenced from page bodies (HTML or Markdown). */
+export function extractMediaFilenames(...texts: string[]): string[] {
+  const names = new Set<string>();
+  for (const text of texts) {
+    if (!text) continue;
+    for (const match of text.matchAll(MEDIA_URL_PATTERN)) {
+      if (MEDIA_FILENAME_PATTERN.test(match[1])) names.add(match[1]);
+    }
+  }
+  return [...names];
+}
+
+/** Delete uploaded media files from the uploads folder. Missing files are ignored. */
+export async function removeMediaFiles(filenames: string[]): Promise<void> {
+  const dir = path.resolve(uploadsDir());
+  await Promise.all(
+    filenames.map(async (filename) => {
+      if (!MEDIA_FILENAME_PATTERN.test(filename)) return;
+      const filePath = path.join(dir, filename);
+      if (path.dirname(path.resolve(filePath)) !== dir) return;
+      try {
+        await fs.unlink(filePath);
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
+          console.error(`Could not delete media file ${filename}:`, err);
+        }
+      }
+    })
+  );
 }
 
 /** Resolve the declared MIME type, falling back to the original filename extension. */

@@ -127,7 +127,7 @@ Push to `main` → wait for the pipeline to push `:latest` → in the Unraid Doc
 
 ### Data & backups
 
-Everything lives in `/mnt/user/appdata/techdoc` (`blog.db`, SQLite `-wal`/`-shm` files while running, and the `uploads` folder with images/videos added to pages). Your existing **appdata.backup** plugin covers it. Uploaded media is not deleted automatically when a page is removed or an upload is replaced.
+Everything lives in `/mnt/user/appdata/techdoc` (`blog.db`, SQLite `-wal`/`-shm` files while running, and the `uploads` folder with images/videos added to pages). Your existing **appdata.backup** plugin covers it. Deleting a page also deletes the images and videos that were only used by that page (media still referenced by another page is kept). Uploads that were never inserted into a saved page, or were removed from a page during an edit, remain in the `uploads` folder.
 
 ## Project layout
 

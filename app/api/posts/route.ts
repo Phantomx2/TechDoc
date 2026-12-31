@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { COOKIE_NAME, verifySessionToken } from "@/lib/auth";
 import { getDb, slugify } from "@/lib/db";
+import { extractMediaFilenames, removeMediaFiles } from "@/lib/media";
 import { sanitizeRichHtml } from "@/lib/markdown";
 
 export const dynamic = "force-dynamic";
@@ -130,23 +131,41 @@ export async function DELETE(req: Request) {
   }
 
   const db = getDb();
-  const removeWithPromotion = db.transaction((targetId: number): boolean => {
+  const removeWithPromotion = db.transaction((targetId: number): string | null => {
     const target = db
-      .prepare("SELECT id, parent_id FROM posts WHERE id = ?")
-      .get(targetId) as { id: number; parent_id: number | null } | undefined;
-    if (!target) return false;
+      .prepare("SELECT id, parent_id, body FROM posts WHERE id = ?")
+      .get(targetId) as { id: number; parent_id: number | null; body: string } | undefined;
+    if (!target) return null;
     // Move direct children up one level before removing the page.
     db.prepare("UPDATE posts SET parent_id = ? WHERE parent_id = ?").run(
       target.parent_id,
       targetId
     );
     db.prepare("DELETE FROM posts WHERE id = ?").run(targetId);
-    return true;
+    return target.body;
   });
 
-  const removed = removeWithPromotion(id);
-  if (!removed) {
+  const removedBody = removeWithPromotion(id);
+  if (removedBody === null) {
     return NextResponse.json({ error: "Page not found." }, { status: 404 });
   }
+
+  // Remove media files that belonged to this page and are not used by any
+  // other page. Files still referenced elsewhere are kept.
+  const candidates = extractMediaFilenames(removedBody);
+  if (candidates.length > 0) {
+    const rows = db.prepare("SELECT body FROM posts").all() as { body: string }[];
+    const stillReferenced = new Set(extractMediaFilenames(...rows.map((row) => row.body)));
+    const unused = candidates.filter((filename) => !stillReferenced.has(filename));
+    if (unused.length > 0) {
+      try {
+        await removeMediaFiles(unused);
+      } catch (err) {
+        // The page is already deleted; a cleanup failure must not fail the request.
+        console.error("Failed to clean up media for deleted page:", err);
+      }
+    }
+  }
+
   return NextResponse.json({ ok: true });
 }

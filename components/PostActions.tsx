@@ -24,7 +24,9 @@ export default function PostActions({ post, allPosts }: { post: Post; allPosts: 
       childCount > 0
         ? ` ${childCount} child page${childCount === 1 ? "" : "s"} will be moved up one level.`
         : "";
-    if (!window.confirm(`Delete "${post.title}"?${extra} This cannot be undone.`)) return;
+    const mediaNote = " Images and videos used only by this page will also be deleted.";
+    if (!window.confirm(`Delete "${post.title}"?${extra}${mediaNote} This cannot be undone.`))
+      return;
 
     setBusy(true);
     setError("");
