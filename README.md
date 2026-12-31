@@ -148,7 +148,8 @@ lib/                 SQLite helpers (lib/db.ts), tree utilities (lib/tree.ts),
                      media storage helpers (lib/media.ts), TipTap video node
                      (lib/video-extension.ts), code languages + syntax highlighter
                      (lib/code-languages.ts, lib/highlight-client.ts), auth helpers
-public/icon.png      app icon (also used by the Unraid template)
+public/icon.png      app icon / favicon (also used by the Unraid template)
+public/logo.png      logo shown in the site header
 unraid/              Unraid Docker template + registry-login restore script
 Dockerfile           multi-stage build (deps -> builder -> runner)
 docker-entrypoint.sh fixes /data ownership and drops to user `nextjs`

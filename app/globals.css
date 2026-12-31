@@ -88,16 +88,10 @@ a:hover {
   text-decoration: none;
 }
 
-.brand-mark {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: linear-gradient(135deg, #2563eb, #8b5cf6);
-  color: #fff;
-  font-size: 0.8rem;
-  font-weight: 800;
+.brand-logo {
+  display: block;
+  height: 40px;
+  width: auto;
 }
 
 .nav {
@@ -1417,6 +1411,10 @@ a:hover {
 }
 
 @media (max-width: 640px) {
+  .brand-logo {
+    height: 32px;
+  }
+
   .main {
     padding-top: 26px;
   }

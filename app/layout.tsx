@@ -42,8 +42,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <header className="site-header">
           <div className="container-wide header-inner">
             <Link href={authed ? "/" : "/login"} className="brand">
-              <span className="brand-mark">TD</span>
-              <span>{title}</span>
+              {/* Static logo asset; a plain img avoids the runtime image optimizer in standalone builds. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo.png" alt={title} className="brand-logo" width={125} height={40} />
             </Link>
             {authed ? (
               <nav className="nav" aria-label="Account">
