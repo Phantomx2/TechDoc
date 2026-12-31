@@ -5,6 +5,7 @@ import { listPublishedPosts } from "@/lib/db";
 import { buildTree } from "@/lib/tree";
 import { isAuthenticated } from "@/lib/session";
 import SidebarTree, { type SidebarNode } from "@/components/SidebarTree";
+import SearchBar from "@/components/SearchBar";
 import SignOutButton from "@/components/SignOutButton";
 import "./globals.css";
 
@@ -46,6 +47,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo.png" alt={title} className="brand-logo" width={125} height={40} />
             </Link>
+            {authed ? <SearchBar /> : null}
             {authed ? (
               <nav className="nav" aria-label="Account">
                 <Link href="/">Home</Link>

@@ -8,6 +8,7 @@ A small self-hosted wiki / technical documentation site: **Next.js (App Router, 
 ## Features
 
 - Left-hand navigation tree of all published pages, with collapsible branches and the active page highlighted (auto-expands to the current page)
+- **Search bar** in the header: searches published page titles, excerpts and content (including text inside code blocks), with ranked results, page-path breadcrumbs, matching snippets and highlighted terms
 - Page hierarchy: every page can have a parent page; pages show breadcrumbs, their child pages, and `/` lists the top-level pages
 - Login gate: opening the site while signed out shows a login screen (`/login`); everything except `/api/health` and the login endpoints requires a session
 - WYSIWYG body editor (TipTap / ProseMirror) with headings, bold/italic/underline/strikethrough, inline code, lists, quotes, links, images, tables and horizontal rules
