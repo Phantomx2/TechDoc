@@ -13,6 +13,7 @@ A small self-hosted wiki / technical documentation site: **Next.js (App Router, 
 - WYSIWYG body editor (TipTap / ProseMirror) with headings, bold/italic/underline/strikethrough, inline code, lists, quotes, links, images, tables and horizontal rules
 - **Code block** format with a language selector and syntax highlighting on page view for **C++**, **C#**, **HLSL**, **Python** and **vex** (plus GLSL, Markdown, Bash, JSON, JavaScript, TypeScript, SQL and plain text); fence aliases like `c++`, `c#` and `py` work in Markdown too
 - **Markdown** source mode in the same editor modal: switch between Rich text and Markdown at any time, edit the Markdown, and switch back to see it formatted
+- **Images and videos** in the body editor: use **Image / Video** to pick files, or drag and drop / paste pictures and videos straight into the page (works in Markdown mode too, inserting Markdown image syntax or `<video>` HTML). Uploads are authenticated, size-limited (default 100 MB per file), stored under `/data/uploads`, and served through an authenticated media route with HTTP range support for video seeking. PNG, JPEG, GIF, WebP, AVIF, MP4, WebM, OGG and MOV are supported
 - Content is stored sanitized (rich-text pages as HTML, Markdown pages as Markdown) and rendered sanitized on page views (`/posts/<slug>`)
 - Inline editing (no separate admin area):
   - **Home** has a **New page** button on the top right of the home section
@@ -30,7 +31,8 @@ A small self-hosted wiki / technical documentation site: **Next.js (App Router, 
 | `ADMIN_PASSWORD` | *(empty)* | Password for the site login. Until it is set, nobody can sign in. |
 | `AUTH_SECRET` | `ADMIN_PASSWORD` | Optional secret used to sign the login cookie. Changing it signs everyone out. |
 | `SITE_TITLE` | `TechDoc` | Title shown in the header and browser tab. |
-| `DATABASE_PATH` | `/data/blog.db` | Path to the SQLite file. |
+| `DATABASE_PATH` | `/data/blog.db` | Path to the SQLite file. Uploaded media is stored in an `uploads` folder next to it. |
+| `MAX_UPLOAD_MB` | `100` | Maximum size (in MB) of an uploaded image or video. |
 | `PORT` | `3000` | Port the server listens on inside the container. |
 
 ## Local development
@@ -125,7 +127,7 @@ Push to `main` → wait for the pipeline to push `:latest` → in the Unraid Doc
 
 ### Data & backups
 
-Everything lives in `/mnt/user/appdata/techdoc` (`blog.db`, plus SQLite `-wal`/`-shm` files while running). Your existing **appdata.backup** plugin covers it.
+Everything lives in `/mnt/user/appdata/techdoc` (`blog.db`, SQLite `-wal`/`-shm` files while running, and the `uploads` folder with images/videos added to pages). Your existing **appdata.backup** plugin covers it. Uploaded media is not deleted automatically when a page is removed or an upload is replaced.
 
 ## Project layout
 
@@ -136,14 +138,16 @@ app/                 Next.js App Router pages and route handlers
   page.tsx           home: top-level pages + New page button
   posts/[slug]/      page view with breadcrumbs, inline actions, page body, child pages
   admin/             legacy URL, redirects to home
-  api/               health, auth (login/logout), posts (save/delete)
+  api/               health, auth (login/logout), posts (save/delete),
+                     media (upload + authenticated streaming with Range support)
 components/          client components (LoginForm, SignOutButton, HomeActions,
                      PostActions, PageEditorModal, PostBody, SidebarTree)
 lib/                 SQLite helpers (lib/db.ts), tree utilities (lib/tree.ts),
                      session guards (lib/session.ts), sanitizer + Markdown renderer
                      (lib/markdown.ts), rich-text/Markdown conversion (lib/editor-content.ts),
-                     code languages + syntax highlighter (lib/code-languages.ts,
-                     lib/highlight-client.ts), auth helpers
+                     media storage helpers (lib/media.ts), TipTap video node
+                     (lib/video-extension.ts), code languages + syntax highlighter
+                     (lib/code-languages.ts, lib/highlight-client.ts), auth helpers
 public/icon.png      app icon (also used by the Unraid template)
 unraid/              Unraid Docker template + registry-login restore script
 Dockerfile           multi-stage build (deps -> builder -> runner)

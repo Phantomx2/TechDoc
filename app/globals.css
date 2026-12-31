@@ -718,7 +718,24 @@ a:hover {
 
 .post-body img {
   max-width: 100%;
+  height: auto;
   border-radius: 10px;
+}
+
+.post-body > img,
+.post-body p > img:only-child {
+  display: block;
+  margin: 0.9em 0;
+}
+
+.post-body video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  max-height: 70vh;
+  margin: 0.9em 0;
+  border-radius: 10px;
+  background: #000;
 }
 
 .post-body table {
@@ -1195,10 +1212,31 @@ a:hover {
 
 .rte-content img {
   max-width: 100%;
+  height: auto;
   border-radius: 10px;
 }
 
+.rte-content > img {
+  display: block;
+  margin: 0.9em 0;
+}
+
 .rte-content img.ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.rte-content video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  max-height: 60vh;
+  margin: 0.9em 0;
+  border-radius: 10px;
+  background: #000;
+}
+
+.rte-content video.ProseMirror-selectednode {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -1242,6 +1280,36 @@ a:hover {
   inset: 0;
   background: rgba(109, 139, 255, 0.16);
   pointer-events: none;
+}
+
+.rte-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+}
+
+.rte-upload-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.rte-upload-status {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.rte-upload-error {
+  color: #ffb3b3;
+  font-size: 0.84rem;
 }
 
 .rte-hint {

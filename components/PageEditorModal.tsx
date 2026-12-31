@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ClipboardEvent as ReactClipboardEvent,
+  type DragEvent as ReactDragEvent,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -15,8 +23,44 @@ import type { Post } from "@/lib/db";
 import { buildTree, collectIds, findNode, flattenTree } from "@/lib/tree";
 import { CODE_LANGUAGES } from "@/lib/code-languages";
 import { htmlToMarkdown, markdownToHtml } from "@/lib/editor-content";
+import { Video } from "@/lib/video-extension";
 
 type EditorMode = "rich" | "markdown";
+
+const MEDIA_ACCEPT =
+  "image/png,image/jpeg,image/gif,image/webp,image/avif,video/mp4,video/webm,video/ogg,video/quicktime";
+
+const MEDIA_MIME_TYPES = new Set(MEDIA_ACCEPT.split(","));
+
+const MEDIA_EXTENSIONS = new Set([
+  "png",
+  "jpg",
+  "jpeg",
+  "gif",
+  "webp",
+  "avif",
+  "mp4",
+  "webm",
+  "ogg",
+  "ogv",
+  "mov",
+]);
+
+type UploadedMedia = { url: string; kind: "image" | "video"; name: string };
+
+function isSupportedMediaFile(file: File): boolean {
+  const type = (file.type || "").toLowerCase().split(";")[0].trim();
+  if (type) return MEDIA_MIME_TYPES.has(type);
+  // Some browsers report an empty MIME type for dropped/uploaded files.
+  const ext = (file.name || "").split(".").pop()?.toLowerCase() || "";
+  return MEDIA_EXTENSIONS.has(ext);
+}
+
+function hasFilePayload(dataTransfer: DataTransfer | null): boolean {
+  if (!dataTransfer) return false;
+  if ((dataTransfer.files?.length ?? 0) > 0) return true;
+  return Array.from(dataTransfer.types || []).includes("Files");
+}
 
 type Draft = {
   id: number | null;
@@ -101,6 +145,10 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
   );
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(0);
+  const [uploadError, setUploadError] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const insertRichFilesRef = useRef<(files: File[], position?: number) => void>(() => {});
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -119,6 +167,7 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
         },
       }),
       Image.configure({ inline: false, allowBase64: false }),
+      Video,
       Table.configure({ resizable: false }),
       TableRow,
       TableHeader,
@@ -129,6 +178,22 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
       attributes: {
         class: "rte-content",
         "aria-label": "Page body",
+      },
+      handlePaste: (_view, event) => {
+        const files = Array.from(event.clipboardData?.files ?? []).filter(isSupportedMediaFile);
+        if (files.length === 0) return false;
+        event.preventDefault();
+        insertRichFilesRef.current(files);
+        return true;
+      },
+      handleDrop: (view, event, _slice, moved) => {
+        if (moved) return false;
+        const files = Array.from(event.dataTransfer?.files ?? []).filter(isSupportedMediaFile);
+        if (files.length === 0) return false;
+        event.preventDefault();
+        const coords = view.posAtCoords({ left: event.clientX, top: event.clientY });
+        insertRichFilesRef.current(files, coords?.pos);
+        return true;
       },
     },
   });
@@ -158,6 +223,7 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
   function switchMode(next: EditorMode) {
     if (next === mode) return;
     setError("");
+    setUploadError("");
     if (next === "markdown") {
       const html = editor ? editor.getHTML() : initialHtml;
       setMarkdown(htmlToMarkdown(html));
@@ -169,8 +235,86 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
     }
   }
 
+  async function uploadFiles(files: File[]): Promise<UploadedMedia[]> {
+    const uploaded: UploadedMedia[] = [];
+    for (const file of files) {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch("/api/media", { method: "POST", body: form });
+      const data = (await res.json().catch(() => ({}))) as {
+        url?: string;
+        kind?: "image" | "video";
+        name?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.url) {
+        throw new Error(data.error || `Could not upload ${file.name || "file"}.`);
+      }
+      uploaded.push({
+        url: data.url,
+        kind: data.kind === "video" ? "video" : "image",
+        name: data.name || file.name || "media",
+      });
+    }
+    return uploaded;
+  }
+
+  async function uploadFilesForRich(files: File[], position?: number) {
+    if (!editor || files.length === 0) return;
+    const insertAt = position ?? editor.state.selection.from;
+    setUploadError("");
+    setUploading((count) => count + files.length);
+    try {
+      const uploaded = await uploadFiles(files);
+      if (editor.isDestroyed) return;
+      const nodes = uploaded.map((item) =>
+        item.kind === "video"
+          ? { type: "video", attrs: { src: item.url } }
+          : { type: "image", attrs: { src: item.url, alt: item.name } }
+      );
+      const safePos = Math.max(0, Math.min(insertAt, editor.state.doc.content.size));
+      editor.chain().focus().setTextSelection(safePos).insertContent(nodes).run();
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "Upload failed.");
+    } finally {
+      setUploading((count) => Math.max(0, count - files.length));
+    }
+  }
+
+  function markdownForMedia(item: UploadedMedia): string {
+    if (item.kind === "video") {
+      return `<video src="${item.url}" controls></video>`;
+    }
+    const alt = item.name.replace(/[\r\n]+/g, " ").replace(/\]/g, "\\]");
+    return `![${alt}](${item.url})`;
+  }
+
+  async function uploadFilesForMarkdown(files: File[], start: number, end: number) {
+    if (files.length === 0) return;
+    setUploadError("");
+    setUploading((count) => count + files.length);
+    try {
+      const uploaded = await uploadFiles(files);
+      const snippet = uploaded.map(markdownForMedia).join("\n\n");
+      setMarkdown((current) => {
+        const from = Math.max(0, Math.min(start, current.length));
+        const to = Math.max(from, Math.min(end, current.length));
+        const before = current.slice(0, from);
+        const after = current.slice(to);
+        const prefix = before && !before.endsWith("\n\n") ? (before.endsWith("\n") ? "\n" : "\n\n") : "";
+        const suffix = after && !after.startsWith("\n\n") ? (after.startsWith("\n") ? "\n" : "\n\n") : "";
+        return `${before}${prefix}${snippet}${suffix}${after}`;
+      });
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "Upload failed.");
+    } finally {
+      setUploading((count) => Math.max(0, count - files.length));
+    }
+  }
+
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (uploading > 0) return;
     setBusy(true);
     setError("");
 
@@ -271,17 +415,12 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
     }
   }
 
-  function addImage() {
-    if (!editor) return;
-    const input = window.prompt("Image URL");
-    if (!input || !input.trim()) return;
-    editor.chain().focus().setImage({ src: normalizeUrl(input) }).run();
-  }
-
   function addTable() {
     if (!editor) return;
     editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
   }
+
+  insertRichFilesRef.current = uploadFilesForRich;
 
   return (
     <div
@@ -290,7 +429,28 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
         if (e.target === e.currentTarget) close();
       }}
     >
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="page-editor-title">
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="page-editor-title"
+        onDragOver={(e) => {
+          const target = e.target as HTMLElement;
+          if (!target.closest?.(".rte-content, .body-markdown")) e.preventDefault();
+        }}
+        onDrop={(e) => {
+          const target = e.target as HTMLElement;
+          if (target.closest?.(".rte-content, .body-markdown")) return;
+          const files = Array.from(e.dataTransfer?.files ?? []).filter(isSupportedMediaFile);
+          if (files.length === 0) return;
+          e.preventDefault();
+          if (mode === "rich") {
+            void uploadFilesForRich(files, editor?.state.doc.content.size);
+          } else {
+            void uploadFilesForMarkdown(files, markdown.length, markdown.length);
+          }
+        }}
+      >
         <div className="modal-head">
           <h2 id="page-editor-title">{post ? "Edit page" : "New page"}</h2>
           <button
@@ -382,6 +542,19 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
             {mode === "rich" ? (
               <>
                 <div className="rte">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept={MEDIA_ACCEPT}
+                    multiple
+                    className="rte-file-input"
+                    aria-label="Upload image or video"
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files ?? []);
+                      e.target.value = "";
+                      if (files.length > 0) void uploadFilesForRich(files);
+                    }}
+                  />
                   <div className="rte-toolbar" role="toolbar" aria-label="Text formatting">
                     <div className="tool-group">
                       <ToolButton
@@ -511,8 +684,12 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
                       >
                         Link
                       </ToolButton>
-                      <ToolButton onClick={addImage} disabled={!editor} title="Image">
-                        Image
+                      <ToolButton
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={!editor}
+                        title="Insert image or video"
+                      >
+                        Image / Video
                       </ToolButton>
                       <ToolButton
                         onClick={addTable}
@@ -558,8 +735,9 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
                   <EditorContent editor={editor} />
                 </div>
                 <p className="rte-hint">
-                  Choose <strong>Code block</strong> and select its language (C++, C#, HLSL, Python,
-                  VEX, …) in the toolbar; it will be syntax-highlighted when the page is viewed.
+                  Drag and drop or paste pictures and videos straight into the page, or use{" "}
+                  <strong>Image / Video</strong>. Choose <strong>Code block</strong> and pick a
+                  language (C++, C#, HLSL, Python, VEX, …) for syntax highlighting.
                 </p>
               </>
             ) : (
@@ -569,16 +747,48 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
                   rows={16}
                   value={markdown}
                   onChange={(e) => setMarkdown(e.target.value)}
+                  onPaste={(e: ReactClipboardEvent<HTMLTextAreaElement>) => {
+                    const files = Array.from(e.clipboardData.files ?? []).filter(isSupportedMediaFile);
+                    if (files.length === 0) return;
+                    e.preventDefault();
+                    const el = e.currentTarget;
+                    void uploadFilesForMarkdown(files, el.selectionStart, el.selectionEnd);
+                  }}
+                  onDragOver={(e: ReactDragEvent<HTMLTextAreaElement>) => {
+                    if (hasFilePayload(e.dataTransfer)) e.preventDefault();
+                  }}
+                  onDrop={(e: ReactDragEvent<HTMLTextAreaElement>) => {
+                    const files = Array.from(e.dataTransfer.files ?? []).filter(isSupportedMediaFile);
+                    if (files.length === 0) return;
+                    e.preventDefault();
+                    const el = e.currentTarget;
+                    void uploadFilesForMarkdown(files, el.selectionStart, el.selectionEnd);
+                  }}
                   placeholder="Write Markdown here. Fenced code blocks such as ```cpp are syntax-highlighted on the page."
                   aria-label="Page body (Markdown)"
                 />
                 <p className="rte-hint">
                   Markdown source mode. Switch to <strong>Rich text</strong> to convert it into
                   formatted content; code fences like ```python, ```csharp or ```hlsl are highlighted
-                  when viewed.
+                  when viewed. Dropped or pasted images and videos are added as Markdown/HTML.
                 </p>
               </>
             )}
+
+            {uploading > 0 || uploadError ? (
+              <div className="rte-upload-bar">
+                {uploading > 0 ? (
+                  <span className="rte-upload-status" role="status">
+                    Uploading {uploading} file{uploading === 1 ? "" : "s"}…
+                  </span>
+                ) : null}
+                {uploadError ? (
+                  <span className="rte-upload-error" role="alert">
+                    {uploadError}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
           <label className="check">
@@ -595,8 +805,8 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
             </p>
           ) : null}
           <div className="editor-actions">
-            <button type="submit" className="btn primary" disabled={busy}>
-              {busy ? "Saving…" : "Save page"}
+            <button type="submit" className="btn primary" disabled={busy || uploading > 0}>
+              {busy ? "Saving…" : uploading > 0 ? "Uploading…" : "Save page"}
             </button>
             <button type="button" className="btn" onClick={close} disabled={busy}>
               Cancel
