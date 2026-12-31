@@ -645,7 +645,11 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
                         disabled={!editor}
                         title="Align left"
                       >
-                        &larr;
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                          <line x1="3" y1="6" x2="21" y2="6" />
+                          <line x1="3" y1="12" x2="15" y2="12" />
+                          <line x1="3" y1="18" x2="18" y2="18" />
+                        </svg>
                       </ToolButton>
                       <ToolButton
                         onClick={() => editor?.chain().focus().setTextAlign("center").run()}
@@ -653,7 +657,11 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
                         disabled={!editor}
                         title="Align center"
                       >
-                        &uarr;
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                          <line x1="3" y1="6" x2="21" y2="6" />
+                          <line x1="6" y1="12" x2="18" y2="12" />
+                          <line x1="4" y1="18" x2="20" y2="18" />
+                        </svg>
                       </ToolButton>
                       <ToolButton
                         onClick={() => editor?.chain().focus().setTextAlign("right").run()}
@@ -661,7 +669,23 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
                         disabled={!editor}
                         title="Align right"
                       >
-                        &rarr;
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                          <line x1="3" y1="6" x2="21" y2="6" />
+                          <line x1="9" y1="12" x2="21" y2="12" />
+                          <line x1="6" y1="18" x2="21" y2="18" />
+                        </svg>
+                      </ToolButton>
+                      <ToolButton
+                        onClick={() => editor?.chain().focus().setTextAlign("justify").run()}
+                        active={Boolean(editor?.isActive({ textAlign: "justify" }))}
+                        disabled={!editor}
+                        title="Justify"
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                          <line x1="3" y1="6" x2="21" y2="6" />
+                          <line x1="3" y1="12" x2="21" y2="12" />
+                          <line x1="3" y1="18" x2="21" y2="18" />
+                        </svg>
                       </ToolButton>
                     </div>
 
