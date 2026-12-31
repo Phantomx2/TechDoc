@@ -13,7 +13,7 @@
   <Category>Productivity:</Category>
   <WebUI>http://[IP]:[PORT:3000]/</WebUI>
   <TemplateURL>https://gitlab.com/phantomx/techdoc/-/raw/main/unraid/techdoc.xml</TemplateURL>
-  <Icon>https://gitlab.com/phantomx/techdoc/-/raw/main/public/icon.png</Icon>
+  <Icon>http://127.0.0.1:3100/icon.png</Icon>
   <ExtraParams>--restart=unless-stopped</ExtraParams>
   <PostArgs/>
   <CPUset/>

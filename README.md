@@ -121,6 +121,8 @@ Then: **Docker tab → Add Container → Template: TechDoc**, set the fields:
 
 Click **Apply**. Open `http://<unraid-ip>:3100` and sign in with the Admin Password.
 
+The template icon points to `http://127.0.0.1:3100/icon.png`, served by the running TechDoc container itself (the GitLab repo is private, so Unraid cannot download it from GitLab). If you change the host WebUI port from `3100`, update the template's **Icon** URL to match.
+
 ### Updating
 
 Push to `main` → wait for the pipeline to push `:latest` → in the Unraid Docker tab select **techdoc** and click **Force Update** (or run `docker pull registry.gitlab.com/phantomx/techdoc:latest` and restart the container).
