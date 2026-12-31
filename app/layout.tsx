@@ -4,6 +4,7 @@ import Link from "next/link";
 import { listPublishedPosts } from "@/lib/db";
 import { buildTree } from "@/lib/tree";
 import { isAuthenticated } from "@/lib/session";
+import { getSiteSettings, siteLogoUrl } from "@/lib/settings";
 import SidebarTree, { type SidebarNode } from "@/components/SidebarTree";
 import SearchBar from "@/components/SearchBar";
 import SignOutButton from "@/components/SignOutButton";
@@ -24,6 +25,8 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const title = siteTitle();
   const authed = await isAuthenticated();
+  const settings = getSiteSettings();
+  const logoUrl = siteLogoUrl(settings);
 
   let tree: SidebarNode[] = [];
   if (authed) {
@@ -38,18 +41,19 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   }
 
   return (
-    <html lang="en">
+    <html lang="en" data-theme={settings.theme}>
       <body>
         <header className="site-header">
           <div className="container-wide header-inner">
             <Link href={authed ? "/" : "/login"} className="brand">
-              {/* Static logo asset; a plain img avoids the runtime image optimizer in standalone builds. */}
+              {/* A plain img avoids the runtime image optimizer in standalone builds. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo.png" alt={title} className="brand-logo" width={125} height={40} />
+              <img src={logoUrl} alt={title} className="brand-logo" width={125} height={40} />
             </Link>
             {authed ? <SearchBar /> : null}
             {authed ? (
               <nav className="nav" aria-label="Account">
+                <Link href="/settings">Settings</Link>
                 <Link href="/">Home</Link>
                 <SignOutButton />
               </nav>

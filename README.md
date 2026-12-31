@@ -16,13 +16,17 @@ A small self-hosted wiki / technical documentation site: **Next.js (App Router, 
 - **Markdown** source mode in the same editor modal: switch between Rich text and Markdown at any time, edit the Markdown, and switch back to see it formatted
 - **Images and videos** in the body editor: use **Image / Video** to pick files, or drag and drop / paste pictures and videos straight into the page (works in Markdown mode too, inserting Markdown image syntax or `<video>` HTML). Uploads are authenticated, size-limited (default 100 MB per file), stored under `/data/uploads`, and served through an authenticated media route with HTTP range support for video seeking. PNG, JPEG, GIF, WebP, AVIF, MP4, WebM, OGG and MOV are supported
 - Optional **table of contents** at the top of a page: enable **Show table of contents** when editing; it is built from the page's Heading 1–4 formatting and each entry links straight to that heading
+- **Settings page** (`/settings`, linked from the header nav) with three categories:
+  - **Content & media**: export a `.zip` archive containing all pages (including drafts and page hierarchy), uploaded media, the theme setting and the custom logo; import an archive to restore all of these. Importing **replaces** all current pages, media, theme and logo (the UI asks for confirmation first)
+  - **Theme**: switch the site between **Dark** and **Light**, and upload a custom **header logo** image (PNG, JPEG, GIF, WebP or AVIF, up to 5 MB) or reset it to the default `logo.png`. Custom logos are stored under `/data/branding`
+  - **Users**: placeholder reserved for future user management (access is still controlled by `ADMIN_PASSWORD`)
 - Content is stored sanitized (rich-text pages as HTML, Markdown pages as Markdown) and rendered sanitized on page views (`/posts/<slug>`)
 - Inline editing (no separate admin area):
   - **Home** has a **New page** button on the top right of the home section
   - Every page view has **New page**, **Edit** and **Delete** buttons on the top right of the post box
   - The editor modal lets you set title, parent page, slug, excerpt, body (Rich text or Markdown), table-of-contents visibility and published/draft state; **New page** inside a post defaults its parent to the current page
 - Moving a page moves its whole sub-tree; cycles are rejected; deleting a page moves its child pages up one level; changing a slug redirects to the new URL
-- SQLite database at `/data/blog.db` (mapped to `/mnt/user/appdata/techdoc` on Unraid), created and seeded on first start. Existing databases are migrated automatically: the `parent_id` column is added for the page hierarchy, `body_format` (default `markdown`) keeps existing Markdown pages editable as before, and `show_toc` (default `0`) controls the optional table of contents
+- SQLite database at `/data/blog.db` (mapped to `/mnt/user/appdata/techdoc` on Unraid), created and seeded on first start. Existing databases are migrated automatically: the `parent_id` column is added for the page hierarchy, `body_format` (default `markdown`) keeps existing Markdown pages editable as before, `show_toc` (default `0`) controls the optional table of contents, and a `settings` table stores the theme and custom logo
 - Health endpoint `GET /api/health` (used by the container `HEALTHCHECK`)
 - Small multi-stage image, runs as unprivileged user `nextjs` (uid 1001)
 
@@ -33,8 +37,9 @@ A small self-hosted wiki / technical documentation site: **Next.js (App Router, 
 | `ADMIN_PASSWORD` | *(empty)* | Password for the site login. Until it is set, nobody can sign in. |
 | `AUTH_SECRET` | `ADMIN_PASSWORD` | Optional secret used to sign the login cookie. Changing it signs everyone out. |
 | `SITE_TITLE` | `TechDoc` | Title shown in the header and browser tab. |
-| `DATABASE_PATH` | `/data/blog.db` | Path to the SQLite file. Uploaded media is stored in an `uploads` folder next to it. |
+| `DATABASE_PATH` | `/data/blog.db` | Path to the SQLite file. Uploaded media and the custom logo are stored in `uploads` and `branding` folders next to it. |
 | `MAX_UPLOAD_MB` | `100` | Maximum size (in MB) of an uploaded image or video. |
+| `MAX_IMPORT_MB` | `1024` | Maximum size (in MB) of a `.zip` archive uploaded on the Settings page for import. |
 | `PORT` | `3000` | Port the server listens on inside the container. |
 
 ## Local development

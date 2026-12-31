@@ -49,9 +49,14 @@ function databasePath(): string {
   );
 }
 
+/** Directory holding the SQLite database and related persistent files (appdata on Unraid). */
+export function dataDir(): string {
+  return path.dirname(path.resolve(databasePath()));
+}
+
 /** Uploaded images/videos live next to the SQLite database (inside appdata on Unraid). */
 export function uploadsDir(): string {
-  return path.join(path.dirname(path.resolve(databasePath())), "uploads");
+  return path.join(dataDir(), "uploads");
 }
 
 const MEDIA_URL_PATTERN = /\/api\/media\/([A-Za-z0-9._-]+)/g;
