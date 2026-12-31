@@ -19,6 +19,7 @@ import Table from "@tiptap/extension-table";
 import TableRow from "@tiptap/extension-table-row";
 import TableHeader from "@tiptap/extension-table-header";
 import TableCell from "@tiptap/extension-table-cell";
+import Alignment from "@tiptap/extension-alignment";
 import type { Post } from "@/lib/db";
 import { buildTree, collectIds, findNode, flattenTree } from "@/lib/tree";
 import { CODE_LANGUAGES } from "@/lib/code-languages";
@@ -159,6 +160,7 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
       StarterKit.configure({
         heading: { levels: [1, 2, 3, 4] },
       }),
+      Alignment,
       Underline,
       Link.configure({
         openOnClick: false,
@@ -633,6 +635,33 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
                         title="Inline code"
                       >
                         {"</>"}
+                      </ToolButton>
+                    </div>
+
+                    <div className="tool-group">
+                      <ToolButton
+                        onClick={() => editor?.chain().focus().toggleAlignLeft().run()}
+                        active={Boolean(editor?.isActive({ textAlign: "left" }))}
+                        disabled={!editor}
+                        title="Align left"
+                      >
+                        &larr;
+                      </ToolButton>
+                      <ToolButton
+                        onClick={() => editor?.chain().focus().toggleAlignCenter().run()}
+                        active={Boolean(editor?.isActive({ textAlign: "center" }))}
+                        disabled={!editor}
+                        title="Align center"
+                      >
+                        &uarr;
+                      </ToolButton>
+                      <ToolButton
+                        onClick={() => editor?.chain().focus().toggleAlignRight().run()}
+                        active={Boolean(editor?.isActive({ textAlign: "right" }))}
+                        disabled={!editor}
+                        title="Align right"
+                      >
+                        &rarr;
                       </ToolButton>
                     </div>
 
