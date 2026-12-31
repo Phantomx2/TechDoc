@@ -14,7 +14,14 @@ const ALLOWED_TAGS = sanitizeHtml.defaults.allowedTags.concat([
 const ALLOWED_ATTRIBUTES = {
   ...sanitizeHtml.defaults.allowedAttributes,
   a: ["href", "name", "target", "rel"],
-  img: ["src", "alt", "title", "width", "height"],
+  p: ["style"],
+  h1: ["style"],
+  h2: ["style"],
+  h3: ["style"],
+  h4: ["style"],
+  h5: ["style"],
+  h6: ["style"],
+  img: ["src", "alt", "title", "width", "height", "data-align"],
   video: [
     "src",
     "poster",
@@ -25,6 +32,7 @@ const ALLOWED_ATTRIBUTES = {
     "muted",
     "width",
     "height",
+    "data-align",
   ],
   source: ["src", "type"],
   code: ["class"],
@@ -36,6 +44,13 @@ const ALLOWED_ATTRIBUTES = {
 const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   allowedTags: ALLOWED_TAGS,
   allowedAttributes: ALLOWED_ATTRIBUTES,
+  // Text alignment from @tiptap/extension-text-align is emitted as an inline
+  // `style="text-align: ..."`; keep only that declaration and only valid values.
+  allowedStyles: {
+    "*": {
+      "text-align": [/^(left|center|right|justify)$/i],
+    },
+  },
   allowedSchemes: ["http", "https", "mailto", "tel"],
   allowedSchemesByTag: {
     img: ["http", "https"],

@@ -14,7 +14,6 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
-import Image from "@tiptap/extension-image";
 import Table from "@tiptap/extension-table";
 import TableRow from "@tiptap/extension-table-row";
 import TableHeader from "@tiptap/extension-table-header";
@@ -24,6 +23,7 @@ import type { Post } from "@/lib/db";
 import { buildTree, collectIds, findNode, flattenTree } from "@/lib/tree";
 import { CODE_LANGUAGES } from "@/lib/code-languages";
 import { htmlToMarkdown, markdownToHtml } from "@/lib/editor-content";
+import { AlignedImage, type TextAlignment } from "@/lib/alignment";
 import { Video } from "@/lib/video-extension";
 
 type EditorMode = "rich" | "markdown";
@@ -160,7 +160,7 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
       StarterKit.configure({
         heading: { levels: [1, 2, 3, 4] },
       }),
-      TextAlign.configure({types: ["heading", "paragraph"],}),
+      TextAlign.configure({ types: ["heading", "paragraph"] }),
       Underline,
       Link.configure({
         openOnClick: false,
@@ -171,7 +171,7 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
           target: "_blank",
         },
       }),
-      Image.configure({ inline: false, allowBase64: false }),
+      AlignedImage.configure({ inline: false, allowBase64: false }),
       Video,
       Table.configure({ resizable: false }),
       TableRow,
@@ -377,6 +377,8 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
   const isCodeBlock = Boolean(editor?.isActive("codeBlock"));
   const codeLanguage = (editor?.getAttributes("codeBlock").language as string | undefined) || "plaintext";
 
+  const mediaSelected = Boolean(editor && (editor.isActive("image") || editor.isActive("video")));
+
   function setBlock(value: string) {
     if (!editor) return;
     if (value === "codeBlock") {
@@ -391,6 +393,29 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
     }
     const level = Number(value.slice(1)) as 1 | 2 | 3 | 4;
     editor.chain().focus().toggleHeading({ level }).run();
+  }
+
+  function applyAlignment(alignment: TextAlignment) {
+    if (!editor) return;
+    if (editor.isActive("image") || editor.isActive("video")) {
+      if (alignment === "justify") return;
+      const type = editor.isActive("image") ? "image" : "video";
+      editor.chain().focus().updateAttributes(type, { textAlign: alignment }).run();
+      return;
+    }
+    editor.chain().focus().setTextAlign(alignment).run();
+  }
+
+  function alignmentActive(alignment: TextAlignment) {
+    if (!editor) return false;
+    if (editor.isActive({ textAlign: alignment })) return true;
+    if (alignment !== "left") return false;
+    if (editor.isActive("image") || editor.isActive("video")) {
+      return !editor.getAttributes("image").textAlign && !editor.getAttributes("video").textAlign;
+    }
+    if (editor.isActive("paragraph")) return !editor.getAttributes("paragraph").textAlign;
+    if (editor.isActive("heading")) return !editor.getAttributes("heading").textAlign;
+    return false;
   }
 
   function editLink() {
@@ -640,8 +665,8 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
 
                     <div className="tool-group">
                       <ToolButton
-                        onClick={() => editor?.chain().focus().setTextAlign("left").run()}
-                        active={Boolean(editor?.isActive({ textAlign: "left" }))}
+                        onClick={() => applyAlignment("left")}
+                        active={alignmentActive("left")}
                         disabled={!editor}
                         title="Align left"
                       >
@@ -652,8 +677,8 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
                         </svg>
                       </ToolButton>
                       <ToolButton
-                        onClick={() => editor?.chain().focus().setTextAlign("center").run()}
-                        active={Boolean(editor?.isActive({ textAlign: "center" }))}
+                        onClick={() => applyAlignment("center")}
+                        active={alignmentActive("center")}
                         disabled={!editor}
                         title="Align center"
                       >
@@ -664,8 +689,8 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
                         </svg>
                       </ToolButton>
                       <ToolButton
-                        onClick={() => editor?.chain().focus().setTextAlign("right").run()}
-                        active={Boolean(editor?.isActive({ textAlign: "right" }))}
+                        onClick={() => applyAlignment("right")}
+                        active={alignmentActive("right")}
                         disabled={!editor}
                         title="Align right"
                       >
@@ -676,9 +701,9 @@ export default function PageEditorModal({ post, allPosts, defaultParentId, onClo
                         </svg>
                       </ToolButton>
                       <ToolButton
-                        onClick={() => editor?.chain().focus().setTextAlign("justify").run()}
-                        active={Boolean(editor?.isActive({ textAlign: "justify" }))}
-                        disabled={!editor}
+                        onClick={() => applyAlignment("justify")}
+                        active={alignmentActive("justify")}
+                        disabled={!editor || mediaSelected}
                         title="Justify"
                       >
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">

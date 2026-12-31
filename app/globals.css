@@ -983,6 +983,29 @@ a:hover {
   background: #000;
 }
 
+.post-body img[data-align],
+.post-body video[data-align] {
+  display: block;
+}
+
+.post-body img[data-align="left"],
+.post-body video[data-align="left"] {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+.post-body img[data-align="center"],
+.post-body video[data-align="center"] {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.post-body img[data-align="right"],
+.post-body video[data-align="right"] {
+  margin-left: auto;
+  margin-right: 0;
+}
+
 .post-body table {
   border-collapse: collapse;
   width: 100%;
@@ -1487,6 +1510,29 @@ a:hover {
 .rte-content video.ProseMirror-selectednode {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.rte-content img[data-align],
+.rte-content video[data-align] {
+  display: block;
+}
+
+.rte-content img[data-align="left"],
+.rte-content video[data-align="left"] {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+.rte-content img[data-align="center"],
+.rte-content video[data-align="center"] {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.rte-content img[data-align="right"],
+.rte-content video[data-align="right"] {
+  margin-left: auto;
+  margin-right: 0;
 }
 
 .rte-content hr {

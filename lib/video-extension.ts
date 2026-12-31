@@ -1,4 +1,5 @@
 import { Node } from "@tiptap/core";
+import { parseMediaAlignment } from "./alignment";
 
 /**
  * Block node for uploaded videos. Rendered as a native <video> element with
@@ -20,6 +21,11 @@ export const Video = Node.create({
         default: null,
         parseHTML: (element) => element.getAttribute("poster"),
       },
+      textAlign: {
+        default: null,
+        parseHTML: (element: HTMLElement) =>
+          parseMediaAlignment(element.getAttribute("data-align")),
+      },
     };
   },
 
@@ -35,6 +41,7 @@ export const Video = Node.create({
     };
     if (node.attrs.src) attrs.src = String(node.attrs.src);
     if (node.attrs.poster) attrs.poster = String(node.attrs.poster);
+    if (node.attrs.textAlign) attrs["data-align"] = String(node.attrs.textAlign);
     return ["video", attrs];
   },
 });

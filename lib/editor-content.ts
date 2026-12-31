@@ -63,16 +63,27 @@ const INLINE_IMAGE_PARENTS = new Set([
   "BLOCKQUOTE",
 ]);
 
+// Markdown has no native alignment syntax; aligned media is kept as HTML so
+// the `data-align` attribute survives a round-trip through Markdown mode.
+const MEDIA_ALIGNMENTS = new Set(["left", "center", "right"]);
+
 turndown.addRule("image", {
   filter: "img",
   replacement: (_content, node) => {
     const element = node as HTMLElement;
     const src = element.getAttribute("src");
     if (!src) return "";
-    const alt = (element.getAttribute("alt") || "")
-      .replace(/[\r\n]+/g, " ")
-      .replace(/\]/g, "\\]");
+    const rawAlt = (element.getAttribute("alt") || "").replace(/[\r\n]+/g, " ");
     const title = element.getAttribute("title");
+    const align = element.getAttribute("data-align") || "";
+    if (MEDIA_ALIGNMENTS.has(align)) {
+      const attrs = [`src="${htmlAttribute(src)}"`];
+      if (rawAlt) attrs.push(`alt="${htmlAttribute(rawAlt)}"`);
+      if (title) attrs.push(`title="${htmlAttribute(title)}"`);
+      attrs.push(`data-align="${align}"`);
+      return `\n\n<img ${attrs.join(" ")}>\n\n`;
+    }
+    const alt = rawAlt.replace(/\]/g, "\\]");
     const markdown = `![${alt}](${src}${title ? ` "${htmlAttribute(title)}"` : ""})`;
     const parent = element.parentNode as Node | null;
     if (parent && INLINE_IMAGE_PARENTS.has(parent.nodeName)) return markdown;
@@ -89,8 +100,10 @@ turndown.addRule("video", {
     const src = element.getAttribute("src");
     if (!src) return "";
     const poster = element.getAttribute("poster");
+    const align = element.getAttribute("data-align") || "";
     const attrs = [`src="${htmlAttribute(src)}"`];
     if (poster) attrs.push(`poster="${htmlAttribute(poster)}"`);
+    if (MEDIA_ALIGNMENTS.has(align)) attrs.push(`data-align="${align}"`);
     return `\n\n<video ${attrs.join(" ")} controls></video>\n\n`;
   },
 });
