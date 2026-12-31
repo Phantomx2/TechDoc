@@ -1,6 +1,6 @@
 .git
+.github
 .gitignore
-.gitlab-ci.yml
 node_modules
 .next
 data
@@ -10,4 +10,8 @@ data
 .env
 .env.*
 README.md
-unraid
+art
+templates
+ca_profile.xml
+LICENSE
+icon.png

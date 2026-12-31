@@ -2,8 +2,8 @@
 
 A small self-hosted wiki / technical documentation site: **Next.js (App Router, standalone) + SQLite**, with a Confluence-style page tree, a login-gated UI and inline page editing in a rich-text editor (with an optional Markdown source mode).
 
-- Repository: <https://gitlab.com/phantomx/techdoc>
-- Container image: `registry.gitlab.com/phantomx/techdoc:latest` (built by GitLab CI on every push to `main`)
+- Repository: <https://github.com/Phantomx2/TechDoc>
+- Container image: `ghcr.io/phantomx2/techdoc:latest` (built by GitHub Actions on every push to `main`)
 
 ## Features
 
@@ -64,63 +64,37 @@ docker run --rm -p 3000:3000 \
 
 ## CI/CD
 
-`.gitlab-ci.yml` has a single `build_image` job that runs on pushes to the default branch:
+`.github/workflows/docker.yml` builds and pushes the image on pushes to `main` (and can be run manually from the Actions tab):
 
-1. Logs in to the project's GitLab Container Registry with the automatic `CI_REGISTRY_*` credentials
-2. Builds the image with Docker BuildKit (`docker:27` + `docker:27-dind`)
-3. Pushes two tags: `latest` and `$CI_COMMIT_SHORT_SHA`
+1. Logs in to GitHub Container Registry (`ghcr.io`) with the automatic `GITHUB_TOKEN`
+2. Builds the image with Docker BuildKit
+3. Pushes two tags: `latest` and `${{ github.sha }}`
 
-The pipeline needs **shared runners enabled** for the project (Settings → CI/CD → Runners). If no runner is available the job stays pending until one is.
+The package must be **public** for Unraid users to pull it: check GitHub → your profile → Packages → `techdoc` → Package settings → Change visibility → Public (linked to this repository).
 
 ## Installing on Unraid
 
-The image is in a **private** registry, so Unraid needs a read-only deploy token to pull it.
+The image is published publicly on GitHub Container Registry, so no registry login is needed.
 
-### 1. Create a deploy token (GitLab UI)
+### Via Community Apps (once listed)
 
-Project → **Settings → Repository → Deploy tokens**:
+Search for **TechDoc** in the **Apps** tab and install it.
 
-- Name: `unraid-pull`
-- Scopes: `read_registry`
-- Copy the generated **username** and **token** (shown once).
+### Manual install (before or without Community Apps)
 
-### 2. Log Unraid in to the registry (one time, in the Unraid web Terminal)
+In the Unraid web Terminal:
 
 ```bash
-docker login registry.gitlab.com -u <deploy-token-username> -p <deploy-token>
-mkdir -p /boot/config
-cp /root/.docker/config.json /boot/config/docker-config.json
+mkdir -p /boot/config/plugins/dockerMan/templates-user
+wget -O /boot/config/plugins/dockerMan/templates-user/my-techdoc.xml \
+  https://raw.githubusercontent.com/Phantomx2/TechDoc/main/templates/techdoc.xml
 ```
 
-`/root` lives in RAM on Unraid, so the login is lost on reboot unless restored. Either:
-
-- add a block to `/boot/config/go` **before** the `emhttp` line that copies `/boot/config/docker-config.json` to `/root/.docker/config.json` (`chmod 600`), or
-- add [`unraid/restore-docker-config.sh`](unraid/restore-docker-config.sh) as a **User Script** scheduled **At Startup of Array**.
-
-```bash
-if [ -f /boot/config/docker-config.json ]; then
-  mkdir -p /root/.docker
-  cp /boot/config/docker-config.json /root/.docker/config.json
-  chmod 600 /root/.docker/config.json
-fi
-```
-
-### 3. Add the container template
-
-**Option A — template repository (custom repository):** in the Unraid Docker tab, add the repository URL `https://gitlab.com/phantomx/techdoc` under the template repositories setting; the `techdoc` template should then be selectable in *Add Container*.
-
-**Option B — copy the template to flash:**
-
-```bash
-# from the repo checkout on the server (e.g. /mnt/user/Projects/Unraid/Blog):
-cp unraid/techdoc.xml /boot/config/plugins/dockerMan/templates-user/my-techdoc.xml
-```
-
-Then: **Docker tab → Add Container → Template: TechDoc**, set the fields:
+Then: **Docker tab → Add Container → Template: techdoc** (under *User templates*), set the fields:
 
 | Field | Value |
 | --- | --- |
-| Repository | `registry.gitlab.com/phantomx/techdoc:latest` |
+| Repository | `ghcr.io/phantomx2/techdoc:latest` |
 | WebUI Port | `3100` (host) → `3000` (container) — change 3100 if that port is busy |
 | Appdata | `/mnt/user/appdata/techdoc` → `/data` |
 | Admin Password | a password you choose |
@@ -128,11 +102,9 @@ Then: **Docker tab → Add Container → Template: TechDoc**, set the fields:
 
 Click **Apply**. Open `http://<unraid-ip>:3100` and sign in with the Admin Password.
 
-The template icon points to `http://127.0.0.1:3100/icon.png`, served by the running TechDoc container itself (the GitLab repo is private, so Unraid cannot download it from GitLab). If you change the host WebUI port from `3100`, update the template's **Icon** URL to match.
-
 ### Updating
 
-Push to `main` → wait for the pipeline to push `:latest` → in the Unraid Docker tab select **techdoc** and click **Force Update** (or run `docker pull registry.gitlab.com/phantomx/techdoc:latest` and restart the container).
+Push to `main` → wait for the GitHub Actions workflow to push `:latest` → in the Unraid Docker tab select **techdoc** and click **Force Update** (or run `docker pull ghcr.io/phantomx2/techdoc:latest` and restart the container).
 
 ### Data & backups
 
@@ -157,10 +129,13 @@ lib/                 SQLite helpers (lib/db.ts), tree utilities (lib/tree.ts),
                      media storage helpers (lib/media.ts), TipTap video node
                      (lib/video-extension.ts), code languages + syntax highlighter
                      (lib/code-languages.ts, lib/highlight-client.ts), auth helpers
-public/icon.png      app icon / favicon (also used by the Unraid template)
+public/icon.png      app icon / favicon
 public/logo.png      logo shown in the site header
-unraid/              Unraid Docker template + registry-login restore script
+icon.png             512x512 icon used by the Unraid template and Community Apps profile
+templates/techdoc.xml  Unraid Docker template
+ca_profile.xml       Unraid Community Applications repository metadata
+LICENSE              MIT license
 Dockerfile           multi-stage build (deps -> builder -> runner)
 docker-entrypoint.sh fixes /data ownership and drops to user `nextjs`
-.gitlab-ci.yml       build + push image to GitLab Container Registry
+.github/workflows/docker.yml  build + push image to GitHub Container Registry
 ```
