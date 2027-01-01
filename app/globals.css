@@ -267,8 +267,10 @@ a:hover {
 
 .sidebar {
   position: sticky;
-  top: 88px;
-  max-height: calc(100vh - 108px);
+  /* Header (64px + 1px border) + .shell top padding (32px) = initial sidebar offset,
+     so it does not shift when sticky engagement begins. */
+  top: 97px;
+  max-height: calc(100vh - 117px);
   overflow-y: auto;
   background: var(--sidebar-bg);
   border: 1px solid var(--border);
