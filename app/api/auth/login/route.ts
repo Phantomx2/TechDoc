@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import {
   COOKIE_NAME,
   SESSION_MAX_AGE,
-  checkPassword,
+  authenticate,
   createSessionToken,
   isAuthConfigured,
 } from "@/lib/auth";
@@ -15,24 +15,30 @@ export async function POST(req: Request) {
     );
   }
 
-  let body: { password?: unknown };
+  let body: { username?: unknown; password?: unknown };
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
+  const username = typeof body.username === "string" ? body.username : "";
   const password = typeof body.password === "string" ? body.password : "";
-  if (!checkPassword(password)) {
-    return NextResponse.json({ error: "Incorrect password." }, { status: 401 });
+  if (!username.trim() || !password) {
+    return NextResponse.json({ error: "Enter your username and password." }, { status: 400 });
   }
 
-  const token = createSessionToken();
+  const session = authenticate(username, password);
+  if (!session) {
+    return NextResponse.json({ error: "Incorrect username or password." }, { status: 401 });
+  }
+
+  const token = createSessionToken(session.username, session.role);
   if (!token) {
     return NextResponse.json({ error: "Authentication is not configured." }, { status: 503 });
   }
 
-  const res = NextResponse.json({ ok: true });
+  const res = NextResponse.json({ ok: true, username: session.username, role: session.role });
   res.cookies.set(COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",

@@ -47,6 +47,14 @@ function open(): Database.Database {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      password_hash TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'viewer' CHECK (role IN ('viewer', 'editor')),
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
   `);
 
   // Migrations for databases created before the page hierarchy / rich-text editor existed.
@@ -83,7 +91,7 @@ function open(): Database.Database {
           "- Use the tree on the left to move between pages.",
           "- Click **New page** on the home page or on any page to create a page, choose its parent, or move an existing page somewhere else in the tree.",
           "- Pages are written in the rich-text editor (or its Markdown source mode) and stored in SQLite at `/data/blog.db` (mapped to `/mnt/user/appdata/techdoc` on Unraid).",
-          "- Set `ADMIN_PASSWORD` in the container settings to control who can sign in.",
+          "- Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in the container settings for the administrator account. Additional viewer and editor accounts can be managed under **Settings → Users**.",
           "",
         ].join("\n"),
         now,

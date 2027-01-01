@@ -1,19 +1,13 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
-import { COOKIE_NAME, verifySessionToken } from "@/lib/auth";
 import { MEDIA_FILENAME_PATTERN, MEDIA_TYPES_BY_EXT, uploadsDir } from "@/lib/media";
+import { getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-
-async function isAuthed(): Promise<boolean> {
-  const cookieStore = await cookies();
-  return verifySessionToken(cookieStore.get(COOKIE_NAME)?.value);
-}
 
 function notFound() {
   return new NextResponse("Not found", { status: 404 });
@@ -23,7 +17,7 @@ export async function GET(
   req: Request,
   { params }: { params: Promise<{ filename: string }> }
 ) {
-  if (!(await isAuthed())) {
+  if (!(await getSession())) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 

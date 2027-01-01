@@ -2,7 +2,7 @@ name: Build container image
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
@@ -32,5 +32,5 @@ jobs:
           context: .
           push: true
           tags: |
-            ghcr.io/phantomx2/techdoc:latest
+            ghcr.io/phantomx2/techdoc:${{ github.ref == 'refs/heads/develop' && 'develop' || 'latest' }}
             ghcr.io/phantomx2/techdoc:${{ github.sha }}

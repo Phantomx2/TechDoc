@@ -36,13 +36,13 @@ export default async function LoginPage({ searchParams }: Props) {
   return (
     <section className="panel narrow login-panel">
       <h1>Sign in</h1>
-      <p className="muted">Enter the password to open the documentation.</p>
+      <p className="muted">Enter your username and password to open the documentation.</p>
       {isAuthConfigured() ? (
         <LoginForm nextPath={nextPath} />
       ) : (
         <p className="error" role="alert">
-          ADMIN_PASSWORD is not set on the server. Add it as an environment variable in the
-          container settings and restart the container.
+          ADMIN_PASSWORD is not set on the server. Add it (and optionally ADMIN_USERNAME) as an
+          environment variable in the container settings and restart the container.
         </p>
       )}
     </section>

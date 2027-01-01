@@ -1,21 +1,26 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { COOKIE_NAME, verifySessionToken } from "@/lib/auth";
 import { getDb, slugify } from "@/lib/db";
 import { extractMediaFilenames, removeMediaFiles } from "@/lib/media";
 import { sanitizeRichHtml } from "@/lib/markdown";
+import { canEdit, getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-async function isAuthed(): Promise<boolean> {
-  const cookieStore = await cookies();
-  return verifySessionToken(cookieStore.get(COOKIE_NAME)?.value);
+async function authorizeEditor(): Promise<NextResponse | null> {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  if (!canEdit(session.role)) {
+    return NextResponse.json(
+      { error: "Your account only has view access to pages." },
+      { status: 403 }
+    );
+  }
+  return null;
 }
 
 export async function POST(req: Request) {
-  if (!(await isAuthed())) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const denied = await authorizeEditor();
+  if (denied) return denied;
 
   let raw: unknown;
   try {
@@ -121,9 +126,8 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  if (!(await isAuthed())) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const denied = await authorizeEditor();
+  if (denied) return denied;
 
   const { searchParams } = new URL(req.url);
   const id = Number(searchParams.get("id"));

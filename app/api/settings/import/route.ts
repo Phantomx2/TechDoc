@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { COOKIE_NAME, verifySessionToken } from "@/lib/auth";
+import { canEdit, getSession } from "@/lib/session";
 import { ImportError, importArchive } from "@/lib/transfer";
 
 export const dynamic = "force-dynamic";
@@ -11,14 +10,13 @@ function maxImportMb(): number {
   return Number.isFinite(value) && value > 0 ? value : 1024;
 }
 
-async function isAuthed(): Promise<boolean> {
-  const cookieStore = await cookies();
-  return verifySessionToken(cookieStore.get(COOKIE_NAME)?.value);
-}
-
 export async function POST(req: Request) {
-  if (!(await isAuthed())) {
+  const session = await getSession();
+  if (!session) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  }
+  if (!canEdit(session.role)) {
+    return NextResponse.json({ error: "Your account only has view access." }, { status: 403 });
   }
 
   const maxMb = maxImportMb();

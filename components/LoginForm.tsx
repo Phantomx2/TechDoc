@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 
 export default function LoginForm({ nextPath }: { nextPath: string }) {
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -15,11 +16,12 @@ export default function LoginForm({ nextPath }: { nextPath: string }) {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ username, password }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
         setError(data.error || "Sign in failed.");
+        setBusy(false);
         return;
       }
       // Full navigation so the server components pick up the new session cookie.
@@ -33,12 +35,26 @@ export default function LoginForm({ nextPath }: { nextPath: string }) {
   return (
     <form className="editor login-form" onSubmit={submit}>
       <label>
+        Username
+        <input
+          type="text"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          autoFocus
+          required
+        />
+      </label>
+      <label>
         Password
         <input
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          autoFocus
+          autoComplete="current-password"
           required
         />
       </label>

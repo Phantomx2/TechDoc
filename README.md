@@ -39,6 +39,7 @@ Demo content showing the page tree, rich-text and Markdown pages, search, settin
 - **Search bar** in the header: searches published page titles, excerpts and content (including text inside code blocks), with ranked results, page-path breadcrumbs, matching snippets and highlighted terms
 - Page hierarchy: every page can have a parent page; pages show breadcrumbs, their child pages, and `/` lists the top-level pages
 - Login gate: opening the site while signed out shows a login screen (`/login`); everything except `/api/health` and the login endpoints requires a session
+- **User roles**: the administrator account (configured with `ADMIN_USERNAME` and `ADMIN_PASSWORD`) has full access. Additional local accounts are managed by the admin under **Settings → Users** and can be **Viewer** (read-only — no page edit buttons and no user management section) or **Editor** (can create, edit and delete pages, upload media and manage site content/theme)
 - WYSIWYG body editor (TipTap / ProseMirror) with headings, bold/italic/underline/strikethrough, inline code, lists, quotes, links, images, tables and horizontal rules
 - **Code block** format with a language selector and syntax highlighting on page view for **C++**, **C#**, **HLSL**, **Python** and **vex** (plus GLSL, Markdown, Bash, JSON, JavaScript, TypeScript, SQL and plain text); fence aliases like `c++`, `c#` and `py` work in Markdown too
 - **Markdown** source mode in the same editor modal: switch between Rich text and Markdown at any time, edit the Markdown, and switch back to see it formatted
@@ -47,14 +48,14 @@ Demo content showing the page tree, rich-text and Markdown pages, search, settin
 - **Settings page** (`/settings`, linked from the header nav) with three categories:
   - **Content & media**: export a `.zip` archive containing all pages (including drafts and page hierarchy), uploaded media, the theme setting and the custom logo; import an archive to restore all of these. Importing **replaces** all current pages, media, theme and logo (the UI asks for confirmation first)
   - **Theme**: switch the site between **Dark** and **Light**, and upload a custom **header logo** image (PNG, JPEG, GIF, WebP or AVIF, up to 5 MB) or reset it to the default `logo.png`. Custom logos are stored under `/data/branding`
-  - **Users**: placeholder reserved for future user management (access is still controlled by `ADMIN_PASSWORD`)
+  - **Users** (admin only): create, edit and delete local accounts and choose a **Viewer** or **Editor** role. The built-in administrator account is configured by the container's `ADMIN_USERNAME` and `ADMIN_PASSWORD` environment variables and cannot be edited here
 - Content is stored sanitized (rich-text pages as HTML, Markdown pages as Markdown) and rendered sanitized on page views (`/posts/<slug>`)
 - Inline editing (no separate admin area):
   - **Home** has a **New page** button on the top right of the home section
   - Every page view has **New page**, **Edit** and **Delete** buttons on the top right of the post box
   - The editor modal lets you set title, parent page, slug, excerpt, body (Rich text or Markdown), table-of-contents visibility and published/draft state; **New page** inside a post defaults its parent to the current page
 - Moving a page moves its whole sub-tree; cycles are rejected; deleting a page moves its child pages up one level; changing a slug redirects to the new URL
-- SQLite database at `/data/blog.db` (mapped to `/mnt/user/appdata/techdoc` on Unraid), created and seeded on first start. Existing databases are migrated automatically: the `parent_id` column is added for the page hierarchy, `body_format` (default `markdown`) keeps existing Markdown pages editable as before, `show_toc` (default `0`) controls the optional table of contents, and a `settings` table stores the theme and custom logo
+- SQLite database at `/data/blog.db` (mapped to `/mnt/user/appdata/techdoc` on Unraid), created and seeded on first start. Existing databases are migrated automatically: the `parent_id` column is added for the page hierarchy, `body_format` (default `markdown`) keeps existing Markdown pages editable as before, `show_toc` (default `0`) controls the optional table of contents, a `settings` table stores the theme and custom logo, and a `users` table stores viewer/editor accounts (passwords hashed with scrypt)
 - Health endpoint `GET /api/health` (used by the container `HEALTHCHECK`)
 - Small multi-stage image, runs as unprivileged user `nextjs` (uid 1001)
 
@@ -62,7 +63,8 @@ Demo content showing the page tree, rich-text and Markdown pages, search, settin
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `ADMIN_PASSWORD` | *(empty)* | Password for the site login. Until it is set, nobody can sign in. |
+| `ADMIN_USERNAME` | `admin` | Username for the built-in administrator account. |
+| `ADMIN_PASSWORD` | *(empty)* | Password for the built-in administrator account. Until it is set, nobody can sign in. |
 | `AUTH_SECRET` | `ADMIN_PASSWORD` | Optional secret used to sign the login cookie. Changing it signs everyone out. |
 | `SITE_TITLE` | `TechDoc` | Title shown in the header and browser tab. |
 | `DATABASE_PATH` | `/data/blog.db` | Path to the SQLite file. Uploaded media and the custom logo are stored in `uploads` and `branding` folders next to it. |
@@ -76,7 +78,7 @@ Requires Node.js 22+ (or 24).
 
 ```bash
 npm install
-DATABASE_PATH=./data/blog.db ADMIN_PASSWORD=dev npm run dev
+DATABASE_PATH=./data/blog.db ADMIN_USERNAME=admin ADMIN_PASSWORD=dev npm run dev
 # open http://localhost:3000
 ```
 
@@ -85,6 +87,7 @@ DATABASE_PATH=./data/blog.db ADMIN_PASSWORD=dev npm run dev
 ```bash
 docker build -t techdoc:latest .
 docker run --rm -p 3000:3000 \
+  -e ADMIN_USERNAME=admin \
   -e ADMIN_PASSWORD=change-me \
   -v /tmp/techdoc-data:/data \
   techdoc:latest
@@ -125,10 +128,11 @@ Then: **Docker tab → Add Container → Template: techdoc** (under *User templa
 | Repository | `ghcr.io/phantomx2/techdoc:latest` |
 | WebUI Port | `3100` (host) → `3000` (container) — change 3100 if that port is busy |
 | Appdata | `/mnt/user/appdata/techdoc` → `/data` |
+| Admin Username | `admin` (or your preferred admin username) |
 | Admin Password | a password you choose |
 | Site Title | `TechDoc` (optional) |
 
-Click **Apply**. Open `http://<unraid-ip>:3100` and sign in with the Admin Password.
+Click **Apply**. Open `http://<unraid-ip>:3100` and sign in with the Admin Username and Admin Password. Further viewer/editor accounts can then be created under **Settings → Users**.
 
 ### Updating
 

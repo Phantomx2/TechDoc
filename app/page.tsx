@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { listAllPosts, listPublishedPosts } from "@/lib/db";
 import { buildTree } from "@/lib/tree";
-import { requireAuth } from "@/lib/session";
+import { canEdit, requireAuth } from "@/lib/session";
 import HomeActions from "@/components/HomeActions";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ function formatDate(value: string): string {
 }
 
 export default async function HomePage() {
-  await requireAuth("/");
+  const session = await requireAuth("/");
   const allPosts = listAllPosts();
   const tree = buildTree(listPublishedPosts());
 
@@ -29,7 +29,7 @@ export default async function HomePage() {
             pages below.
           </p>
         </div>
-        <HomeActions allPosts={allPosts} />
+        {canEdit(session.role) ? <HomeActions allPosts={allPosts} /> : null}
       </section>
 
       {tree.length === 0 ? (

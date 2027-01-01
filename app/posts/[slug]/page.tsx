@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { listAllPosts, listPublishedPosts } from "@/lib/db";
 import { buildTree, findPath } from "@/lib/tree";
-import { isAuthenticated, requireAuth } from "@/lib/session";
+import { canEdit, isAuthenticated, requireAuth } from "@/lib/session";
 import { renderPageBody } from "@/lib/markdown";
 import { addHeadingAnchors, type TocEntry } from "@/lib/toc";
 import PostActions from "@/components/PostActions";
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PostPage({ params }: Props) {
   const { slug } = await params;
   const decoded = decodeURIComponent(slug);
-  await requireAuth(`/posts/${encodeURIComponent(decoded)}`);
+  const session = await requireAuth(`/posts/${encodeURIComponent(decoded)}`);
 
   const posts = listPublishedPosts();
   const post = posts.find((page) => page.slug === decoded);
@@ -81,7 +81,7 @@ export default async function PostPage({ params }: Props) {
           <h1>{post.title}</h1>
           <time dateTime={post.updated_at}>Updated {formatDate(post.updated_at)}</time>
         </div>
-        <PostActions post={post} allPosts={allPosts} />
+        {canEdit(session.role) ? <PostActions post={post} allPosts={allPosts} /> : null}
       </div>
 
       {post.excerpt ? <p className="post-excerpt">{post.excerpt}</p> : null}

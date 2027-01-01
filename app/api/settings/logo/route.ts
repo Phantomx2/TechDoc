@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { COOKIE_NAME, verifySessionToken } from "@/lib/auth";
 import { resolveUploadType } from "@/lib/media";
+import { canEdit, getSession } from "@/lib/session";
 import {
   brandingDir,
   getLogoFile,
@@ -19,9 +18,13 @@ export const runtime = "nodejs";
 
 const MAX_LOGO_BYTES = 5 * 1024 * 1024;
 
-async function isAuthed(): Promise<boolean> {
-  const cookieStore = await cookies();
-  return verifySessionToken(cookieStore.get(COOKIE_NAME)?.value);
+async function authorizeEditor(): Promise<NextResponse | null> {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  if (!canEdit(session.role)) {
+    return NextResponse.json({ error: "Your account only has view access." }, { status: 403 });
+  }
+  return null;
 }
 
 function hasImageSignature(ext: string, buffer: Buffer): boolean {
@@ -61,9 +64,8 @@ function hasImageSignature(ext: string, buffer: Buffer): boolean {
 }
 
 export async function POST(req: Request) {
-  if (!(await isAuthed())) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const denied = await authorizeEditor();
+  if (denied) return denied;
 
   const contentLength = Number(req.headers.get("content-length") || 0);
   if (contentLength > MAX_LOGO_BYTES + 1024 * 1024) {
@@ -126,9 +128,8 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE() {
-  if (!(await isAuthed())) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const denied = await authorizeEditor();
+  if (denied) return denied;
 
   const previous = getLogoFile();
   const filePath = logoFilePath(previous);
