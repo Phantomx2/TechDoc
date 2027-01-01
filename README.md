@@ -5,6 +5,34 @@ A small self-hosted wiki / technical documentation site: **Next.js (App Router, 
 - Repository: <https://github.com/Phantomx2/TechDoc>
 - Container image: `ghcr.io/phantomx2/techdoc:latest` (built by GitHub Actions on every push to `main`)
 
+## Screenshots
+
+Demo content showing the page tree, rich-text and Markdown pages, search, settings and the editor.
+
+**Home and page tree**
+
+![Home page with the page tree](docs/screenshots/home.png)
+
+**Example page — rich formatting, table of contents, tables, lists, syntax-highlighted code blocks, image, child pages and actions**
+
+![Example post with all features](docs/screenshots/post-full.png)
+
+**Text editor — rich text mode and Markdown source mode**
+
+| Rich text | Markdown source |
+| --- | --- |
+| ![Rich-text editor](docs/screenshots/editor-rich-text.png) | ![Markdown source mode](docs/screenshots/editor-markdown.png) |
+
+**Markdown-rendered page, full-text search and settings**
+
+| Markdown page | Search |
+| --- | --- |
+| ![Markdown-rendered page](docs/screenshots/post-markdown.png) | ![Search results with highlighted matches](docs/screenshots/search.png) |
+
+**Settings — content export/import, theme and logo, users**
+
+![Settings page](docs/screenshots/settings.png)
+
 ## Features
 
 - Left-hand navigation tree of all published pages, with collapsible branches and the active page highlighted (auto-expands to the current page)
