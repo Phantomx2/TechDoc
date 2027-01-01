@@ -2032,11 +2032,11 @@ select.settings-input {
   -webkit-appearance: none;
   padding-right: 32px;
   background-image:
-    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
-    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    linear-gradient(45deg, transparent 30%, var(--muted) 30%, var(--muted) 70%, transparent 70%),
+    linear-gradient(135deg, transparent 30%, var(--muted) 30%, var(--muted) 70%, transparent 70%);
   background-position:
-    calc(100% - 18px) calc(50% - 2px),
-    calc(100% - 13px) calc(50% - 2px);
+    calc(100% - 23px) 50%,
+    calc(100% - 18px) 50%;
   background-size: 5px 5px, 5px 5px;
   background-repeat: no-repeat;
 }
