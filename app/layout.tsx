@@ -5,6 +5,7 @@ import { listPublishedPosts } from "@/lib/db";
 import { buildTree } from "@/lib/tree";
 import { isAuthenticated } from "@/lib/session";
 import { getSiteSettings, siteLogoUrl } from "@/lib/settings";
+import { APP_VERSION } from "@/lib/version";
 import SidebarTree, { type SidebarNode } from "@/components/SidebarTree";
 import SearchBar from "@/components/SearchBar";
 import SignOutButton from "@/components/SignOutButton";
@@ -71,7 +72,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         )}
 
         <footer className="site-footer">
-          <div className="container-wide">{title} &middot; self-hosted with Next.js + SQLite</div>
+          <div className="container-wide footer-inner">
+            <span>
+              {title} &middot; self-hosted with Next.js + SQLite
+            </span>
+            <span className="footer-version">v{APP_VERSION}</span>
+          </div>
         </footer>
       </body>
     </html>
