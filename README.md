@@ -47,7 +47,7 @@ Demo content showing the page tree, rich-text and Markdown pages, search, settin
 - Optional **table of contents** at the top of a page: enable **Show table of contents** when editing; it is built from the page's Heading 1–4 formatting and each entry links straight to that heading
 - **Settings page** (`/settings`, linked from the header nav) with three categories:
   - **Content & media**: export a `.zip` archive containing all pages (including drafts and page hierarchy), uploaded media, the theme setting and the custom logo; import an archive to restore all of these. Importing **replaces** all current pages, media, theme and logo (the UI asks for confirmation first)
-  - **Theme**: switch the site between **Dark** and **Light**, and upload a custom **header logo** image (PNG, JPEG, GIF, WebP or AVIF, up to 5 MB) or reset it to the default `logo.png`. Custom logos are stored under `/data/branding`
+  - **Theme**: switch between **Dark** and **Light**. Admins set the site-wide default; every other signed-in user can pick their own personal theme. Editors and admins can also upload a custom **header logo** image (PNG, JPEG, GIF, WebP or AVIF, up to 5 MB) or reset it to the default `logo.png`. Custom logos are stored under `/data/branding`
   - **Users** (admin only): create, edit and delete local accounts and choose a **Viewer** or **Editor** role. The built-in administrator account is configured by the container's `ADMIN_USERNAME` and `ADMIN_PASSWORD` environment variables and cannot be edited here
 - Content is stored sanitized (rich-text pages as HTML, Markdown pages as Markdown) and rendered sanitized on page views (`/posts/<slug>`)
 - Inline editing (no separate admin area):

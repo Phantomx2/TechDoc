@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { listPublishedPosts } from "@/lib/db";
 import { buildTree } from "@/lib/tree";
 import { isAuthenticated } from "@/lib/session";
-import { getSiteSettings, siteLogoUrl } from "@/lib/settings";
+import {
+  THEME_COOKIE_NAME,
+  getSiteSettings,
+  parseTheme,
+  siteLogoUrl,
+} from "@/lib/settings";
 import { APP_VERSION } from "@/lib/version";
 import SidebarTree, { type SidebarNode } from "@/components/SidebarTree";
 import SearchBar from "@/components/SearchBar";
@@ -28,6 +34,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const authed = await isAuthenticated();
   const settings = getSiteSettings();
   const logoUrl = siteLogoUrl(settings);
+  const cookieStore = await cookies();
+  const activeTheme = parseTheme(cookieStore.get(THEME_COOKIE_NAME)?.value) ?? settings.theme;
 
   let tree: SidebarNode[] = [];
   if (authed) {
@@ -42,7 +50,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   }
 
   return (
-    <html lang="en" data-theme={settings.theme}>
+    <html lang="en" data-theme={activeTheme}>
       <body>
         <header className="site-header">
           <div className="container-wide header-inner">

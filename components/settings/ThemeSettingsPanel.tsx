@@ -12,10 +12,12 @@ export default function ThemeSettingsPanel({
   initialTheme,
   initialLogoUrl,
   hasCustomLogo: initialHasCustomLogo,
+  canManageLogo,
 }: {
   initialTheme: Theme;
   initialLogoUrl: string;
   hasCustomLogo: boolean;
+  canManageLogo: boolean;
 }) {
   const router = useRouter();
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -119,7 +121,9 @@ export default function ThemeSettingsPanel({
         <div>
           <h2>Theme</h2>
           <p className="muted">
-            Choose the site color theme and the logo shown in the header.
+            {canManageLogo
+              ? "Choose the site color theme and the logo shown in the header."
+              : "Choose the color theme for your account."}
           </p>
         </div>
       </div>
@@ -186,9 +190,11 @@ export default function ThemeSettingsPanel({
         ) : null}
       </div>
 
-      <div className="settings-divider" />
+      {canManageLogo ? (
+        <>
+          <div className="settings-divider" />
 
-      <form className="settings-group" onSubmit={uploadLogo}>
+          <form className="settings-group" onSubmit={uploadLogo}>
         <h3>Header logo</h3>
         <p className="muted">
           Upload an image to replace the logo in the site header. PNG, JPEG, GIF, WebP or AVIF,
@@ -232,12 +238,14 @@ export default function ThemeSettingsPanel({
             {logoError}
           </p>
         ) : null}
-        {logoNotice ? (
-          <p className="notice" role="status">
-            {logoNotice}
-          </p>
-        ) : null}
-      </form>
+            {logoNotice ? (
+              <p className="notice" role="status">
+                {logoNotice}
+              </p>
+            ) : null}
+          </form>
+        </>
+      ) : null}
     </section>
   );
 }

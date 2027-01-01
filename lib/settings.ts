@@ -5,6 +5,12 @@ import { dataDir } from "@/lib/media";
 
 export type Theme = "dark" | "light";
 
+export const THEME_COOKIE_NAME = "techdoc_theme";
+
+export function parseTheme(value: string | null | undefined): Theme | null {
+  return value === "dark" || value === "light" ? value : null;
+}
+
 export type SiteSettings = {
   theme: Theme;
   logoFile: string | null;
