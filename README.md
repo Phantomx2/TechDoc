@@ -1,4 +1,4 @@
-﻿# TechDoc
+# TechDoc
 
 A small self-hosted wiki / technical documentation site: **Next.js (App Router, standalone) + SQLite**, with a Confluence-style page tree, a login-gated UI and inline page editing in a rich-text editor (with an optional Markdown source mode).
 
@@ -13,11 +13,11 @@ Demo content showing the page tree, rich-text and Markdown pages, search, settin
 
 ![Home page with the page tree](docs/screenshots/home.png)
 
-**Example page â€” rich formatting, table of contents, tables, lists, syntax-highlighted code blocks, image, child pages and actions**
+**Example page — rich formatting, table of contents, tables, lists, syntax-highlighted code blocks, image, child pages and actions**
 
 ![Example post with all features](docs/screenshots/post-full.png)
 
-**Text editor â€” rich text mode and Markdown source mode**
+**Text editor — rich text mode and Markdown source mode**
 
 | Rich text | Markdown source |
 | --- | --- |
@@ -29,7 +29,7 @@ Demo content showing the page tree, rich-text and Markdown pages, search, settin
 | --- | --- |
 | ![Markdown-rendered page](docs/screenshots/post-markdown.png) | ![Search results with highlighted matches](docs/screenshots/search.png) |
 
-**Settings â€” content export/import, theme and logo, users**
+**Settings — content export/import, theme and logo, users**
 
 ![Settings page](docs/screenshots/settings-users.png)
 
@@ -39,12 +39,12 @@ Demo content showing the page tree, rich-text and Markdown pages, search, settin
 - **Search bar** in the header: searches published page titles, excerpts and content (including text inside code blocks), with ranked results, page-path breadcrumbs, matching snippets and highlighted terms
 - Page hierarchy: every page can have a parent page; pages show breadcrumbs, their child pages, and `/` lists the top-level pages
 - Login gate: opening the site while signed out shows a login screen (`/login`); everything except `/api/health` and the login endpoints requires a session
-- **User roles**: the administrator account (configured with `ADMIN_USERNAME` and `ADMIN_PASSWORD`) has full access. Additional local accounts are managed by the admin under **Settings â†’ Users** and can be **Viewer** (read-only â€” no page edit buttons and no user management section) or **Editor** (can create, edit and delete pages, upload media and manage site content/theme)
+- **User roles**: the administrator account (configured with `ADMIN_USERNAME` and `ADMIN_PASSWORD`) has full access. Additional local accounts are managed by the admin under **Settings → Users** and can be **Viewer** (read-only — no page edit buttons and no user management section) or **Editor** (can create, edit and delete pages, upload media and manage site content/theme)
 - WYSIWYG body editor (TipTap / ProseMirror) with headings, bold/italic/underline/strikethrough, inline code, lists, quotes, links, images, tables and horizontal rules
 - **Code block** format with a language selector and syntax highlighting on page view for **C++**, **C#**, **HLSL**, **Python** and **vex** (plus GLSL, Markdown, Bash, JSON, JavaScript, TypeScript, SQL and plain text); fence aliases like `c++`, `c#` and `py` work in Markdown too
 - **Markdown** source mode in the same editor modal: switch between Rich text and Markdown at any time, edit the Markdown, and switch back to see it formatted
 - **Images and videos** in the body editor: use **Image / Video** to pick files, or drag and drop / paste pictures and videos straight into the page (works in Markdown mode too, inserting Markdown image syntax or `<video>` HTML). Uploads are authenticated, size-limited (default 100 MB per file), stored under `/data/uploads`, and served through an authenticated media route with HTTP range support for video seeking. PNG, JPEG, GIF, WebP, AVIF, MP4, WebM, OGG and MOV are supported
-- Optional **table of contents** at the top of a page: enable **Show table of contents** when editing; it is built from the page's Heading 1â€“4 formatting and each entry links straight to that heading
+- Optional **table of contents** at the top of a page: enable **Show table of contents** when editing; it is built from the page's Heading 1–4 formatting and each entry links straight to that heading
 - **Settings page** (`/settings`, linked from the header nav) with three categories:
   - **Content & media**: export a `.zip` archive containing all pages (including drafts and page hierarchy), uploaded media, the theme setting and the custom logo; import an archive to restore all of these. Importing **replaces** all current pages, media, theme and logo (the UI asks for confirmation first)
   - **Theme**: switch between **Dark** and **Light**. Admins set the site-wide default; every other signed-in user can pick their own personal theme. Editors and admins can also upload a custom **header logo** image (PNG, JPEG, GIF, WebP or AVIF, up to 5 MB) or reset it to the default `logo.png`. Custom logos are stored under `/data/branding`
@@ -101,7 +101,7 @@ docker run --rm -p 3000:3000 \
 2. Builds the image with Docker BuildKit
 3. Pushes two tags: `latest` and `${{ github.sha }}`
 
-The package must be **public** for Unraid users to pull it: check GitHub â†’ your profile â†’ Packages â†’ `techdoc` â†’ Package settings â†’ Change visibility â†’ Public (linked to this repository).
+The package must be **public** for Unraid users to pull it: check GitHub → your profile → Packages → `techdoc` → Package settings → Change visibility → Public (linked to this repository).
 
 ## Installing on Unraid
 
@@ -121,22 +121,22 @@ wget -O /boot/config/plugins/dockerMan/templates-user/my-techdoc.xml \
   https://raw.githubusercontent.com/Phantomx2/TechDoc/main/templates/techdoc.xml
 ```
 
-Then: **Docker tab â†’ Add Container â†’ Template: techdoc** (under *User templates*), set the fields:
+Then: **Docker tab → Add Container → Template: techdoc** (under *User templates*), set the fields:
 
 | Field | Value |
 | --- | --- |
 | Repository | `ghcr.io/phantomx2/techdoc:latest` |
-| WebUI Port | `3100` (host) â†’ `3000` (container) â€” change 3100 if that port is busy |
-| Appdata | `/mnt/user/appdata/techdoc` â†’ `/data` |
+| WebUI Port | `3100` (host) → `3000` (container) — change 3100 if that port is busy |
+| Appdata | `/mnt/user/appdata/techdoc` → `/data` |
 | Admin Username | `admin` (or your preferred admin username) |
 | Admin Password | a password you choose |
 | Site Title | `TechDoc` (optional) |
 
-Click **Apply**. Open `http://<unraid-ip>:3100` and sign in with the Admin Username and Admin Password. Further viewer/editor accounts can then be created under **Settings â†’ Users**.
+Click **Apply**. Open `http://<unraid-ip>:3100` and sign in with the Admin Username and Admin Password. Further viewer/editor accounts can then be created under **Settings → Users**.
 
 ### Updating
 
-Push to `main` â†’ wait for the GitHub Actions workflow to push `:latest` â†’ in the Unraid Docker tab select **techdoc** and click **Force Update** (or run `docker pull ghcr.io/phantomx2/techdoc:latest` and restart the container).
+Push to `main` → wait for the GitHub Actions workflow to push `:latest` → in the Unraid Docker tab select **techdoc** and click **Force Update** (or run `docker pull ghcr.io/phantomx2/techdoc:latest` and restart the container).
 
 ### Data & backups
 
